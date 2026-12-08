@@ -1,182 +1,172 @@
 import React, { useState, useEffect } from 'react';
+import './App.css';
 
-const App = () => {
-  const [isOpen, setIsOpen] = useState(false);
+// Define types for our data structures
+interface ContextItem {
+  id: string;
+  title: string;
+  content: string;
+  type: string;
+  timestamp: number;
+}
+
+function App() {
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [results, setResults] = useState<any[]>([]);
+  const [filteredItems, setFilteredItems] = useState<ContextItem[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
 
-  // Simulate search functionality
+  // Mock data for demonstration
   useEffect(() => {
-    if (searchQuery.trim() === '') {
-      setResults([]);
-      return;
-    }
-
-    // Mock data for demonstration
-    const mockResults = [
-      { id: 1, title: 'Daily Notes', type: 'note', content: 'Review today\'s tasks and progress' },
-      { id: 2, title: 'Task Management', type: 'task', content: 'Create new task from clipboard context' },
-      { id: 3, title: 'Research Article', type: 'article', content: 'AI in productivity tools - latest research' },
+    const mockData: ContextItem[] = [
+      { id: '1', title: 'Project Discussion', content: 'Discussed new architecture with team...', type: 'meeting', timestamp: Date.now() - 3600000 },
+      { id: '2', title: 'Research Notes', content: 'Found interesting patterns in data analysis...', type: 'research', timestamp: Date.now() - 7200000 },
+      { id: '3', title: 'Task Assignment', content: 'Complete the dashboard redesign by Friday...', type: 'task', timestamp: Date.now() - 10800000 }
     ];
-
-    setResults(mockResults);
-  }, [searchQuery]);
+    
+    setFilteredItems(mockData);
+  }, []);
 
   // Handle global shortcut (Alt+Space)
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.altKey || e.metaKey) && e.key === ' ') {
+    const handleGlobalShortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === ' ') {
+        setIsPaletteOpen(true);
         e.preventDefault();
-        setIsOpen(!isOpen);
-        
-        if (!isOpen) {
-          setTimeout(() => {
-            const inputElement = document.getElementById('search-input');
-            if (inputElement) {
-              inputElement.focus();
-            }
-          }, 0);
-        }
+      }
+      
+      if (isPaletteOpen && e.key === 'Escape') {
+        setIsPaletteOpen(false);
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
+    window.addEventListener('keydown', handleGlobalShortcut);
+    return () => window.removeEventListener('keydown', handleGlobalShortcut);
+  }, [isPaletteOpen]);
 
   // Handle keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isOpen) return;
+      if (!isPaletteOpen) return;
       
-      switch (e.key) {
-        case 'ArrowDown':
-          e.preventDefault();
-          setActiveIndex(prev => Math.min(prev + 1, results.length - 1));
-          break;
-        case 'ArrowUp':
-          e.preventDefault();
-          setActiveIndex(prev => Math.max(prev - 1, 0));
-          break;
-        case 'Enter':
-          e.preventDefault();
-          if (results.length > 0 && activeIndex < results.length) {
-            // Handle selection
-            console.log('Selected:', results[activeIndex]);
-            setIsOpen(false);
-          }
-          break;
-        case 'Escape':
-          setIsOpen(false);
-          break;
+      if (e.key === 'ArrowDown') {
+        setActiveIndex(prev => Math.min(prev + 1, filteredItems.length - 1));
+        e.preventDefault();
+      }
+      
+      if (e.key === 'ArrowUp') {
+        setActiveIndex(prev => Math.max(prev - 1, 0));
+        e.preventDefault();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, results, activeIndex]);
+  }, [isPaletteOpen, filteredItems.length]);
 
-  const toggleWindow = () => {
-    setIsOpen(!isOpen);
+  const togglePalette = () => {
+    setIsPaletteOpen(!isPaletteOpen);
+    if (!isPaletteOpen) {
+      setSearchQuery('');
+    }
   };
 
-  const clearSearch = () => {
+  const searchItems = (query: string) => {
+    // In a real implementation, this would search through database and vectors
+    if (!query.trim()) {
+      setFilteredItems([]);
+      return;
+    }
+    
+    // Mock filtering - in reality, it would use FTS5 + vector search
+    const results = [
+      { id: '1', title: 'Project Discussion', content: 'Discussed new architecture with team...', type: 'meeting', timestamp: Date.now() - 3600000 },
+      { id: '2', title: 'Research Notes', content: 'Found interesting patterns in data analysis...', type: 'research', timestamp: Date.now() - 7200000 }
+    ];
+    
+    setFilteredItems(results);
+  };
+
+  useEffect(() => {
+    searchItems(searchQuery);
+  }, [searchQuery]);
+
+  const executeAction = (action: string) => {
+    // In a real implementation, this would call Tauri backend functions
+    console.log(`Executing action: ${action}`);
+    setIsPaletteOpen(false);
     setSearchQuery('');
-    setResults([]);
-    setActiveIndex(0);
   };
-
-  if (!isOpen) {
-    return (
-      <div className="flex items-center justify-center h-screen bg-gray-100">
-        <button 
-          onClick={toggleWindow}
-          className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition"
-        >
-          Open MindLoom
-        </button>
-      </div>
-    );
-  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Backdrop */}
-      <div 
-        className="absolute inset-0 bg-black bg-opacity-30"
-        onClick={toggleWindow}
-      />
+    <div className="app-container">
+      {/* System Tray Icon - This would be handled by Tauri */}
+      <button 
+        onClick={togglePalette}
+        className="tray-button"
+        aria-label="Open MindLoom Command Palette"
+      >
+        🧠
+      </button>
       
-      {/* Dialog */}
-      <div className="relative w-full max-w-2xl mx-4 bg-white rounded-lg shadow-xl overflow-hidden">
-        {/* Search Bar */}
-        <div className="p-4 border-b border-gray-200">
-          <div className="flex items-center">
-            <input
-              id="search-input"
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search context, notes, tasks..."
-              className="w-full px-4 py-3 text-lg border-none outline-none bg-gray-100 rounded focus:ring-2 focus:ring-blue-500"
-            />
-            <button 
-              onClick={clearSearch}
-              className="ml-2 p-2 text-gray-500 hover:text-gray-700"
-            >
-              ✕
-            </button>
+      {/* Command Palette Modal */}
+      {isPaletteOpen && (
+        <div className="palette-overlay" onClick={() => setIsPaletteOpen(false)}>
+          <div 
+            className="palette-content" 
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="search-container">
+              <input
+                type="text"
+                placeholder="Search or type a command..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                autoFocus
+                className="search-input"
+              />
+              <span className="search-icon">🔍</span>
+            </div>
+            
+            {filteredItems.length > 0 ? (
+              <div className="results-container">
+                {filteredItems.map((item, index) => (
+                  <div 
+                    key={item.id}
+                    className={`result-item ${index === activeIndex ? 'active' : ''}`}
+                    onClick={() => executeAction(`view_${item.type}`)}
+                  >
+                    <div className="result-icon">{item.type === 'task' ? '📝' : item.type === 'research' ? '🔬' : '💬'}</div>
+                    <div className="result-content">
+                      <h3>{item.title}</h3>
+                      <p>{item.content}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="no-results">No results found</div>
+            )}
+            
+            <div className="actions-container">
+              <button 
+                onClick={() => executeAction('send_to_obsidian')}
+                className="action-button"
+              >
+                📝 Send to Obsidian
+              </button>
+              <button 
+                onClick={() => executeAction('daily_summary')}
+                className="action-button"
+              >
+                📅 Daily Summary Now
+              </button>
+            </div>
           </div>
         </div>
-
-        {/* Results */}
-        <div className="max-h-96 overflow-y-auto">
-          {results.length === 0 ? (
-            <div className="p-4 text-center text-gray-500">
-              {searchQuery.trim() === '' 
-                ? 'Start typing to search your context...' 
-                : 'No results found'}
-            </div>
-          ) : (
-            results.map((result, index) => (
-              <div
-                key={result.id}
-                className={`p-4 border-b border-gray-100 cursor-pointer hover:bg-gray-50 ${
-                  index === activeIndex ? 'bg-blue-50' : ''
-                }`}
-                onClick={() => {
-                  console.log('Selected:', result);
-                  setIsOpen(false);
-                }}
-              >
-                <div className="flex justify-between items-start">
-                  <div>
-                    <h3 className="font-semibold text-gray-900">{result.title}</h3>
-                    <p className="text-sm text-gray-600 mt-1">{result.content}</p>
-                  </div>
-                  <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded">
-                    {result.type}
-                  </span>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="p-3 bg-gray-50 text-sm text-gray-500 flex justify-between items-center">
-          <div>Use ↑↓ to navigate, Enter to select</div>
-          <button 
-            onClick={toggleWindow}
-            className="px-3 py-1 hover:bg-gray-200 rounded"
-          >
-            Close
-          </button>
-        </div>
-      </div>
+      )}
     </div>
   );
-};
+}
 
 export default App;

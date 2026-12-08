@@ -5,7 +5,7 @@
   "identifier": "com.mindloom.app",
   "build": {
     "beforeDevCommand": "npm run dev",
-    "devPath": "http://localhost:5173",
+    "devUrl": "http://localhost:5173",
     "beforeBuildCommand": "npm run build",
     "outDir": "dist"
   },

@@ -1,65 +1,129 @@
-# MindLoom
+# MindLoom - Local-First Context OS & Obsidian Knowledge Engine
 
-MindLoom is a Local-First Context OS & Obsidian Knowledge Engine that works as a system tray daemon capturing context from your desktop environment and transforming it into structured knowledge for use in Obsidian.
+**MindLoom** is a desktop application that captures context from your computer activities, processes it locally with AI, and syncs knowledge to Obsidian. It works entirely offline with 100% privacy-first approach.
 
-## Features
+## Architecture Overview
 
-- **Context Capture**: Automatically captures active window titles, screen content, clipboard data
-- **Privacy First**: Smart redaction of sensitive information (PII, API keys, emails)
-- **Local LLM Integration**: Connects to LM Studio for AI-powered context analysis and entity extraction
-- **Obsidian Sync**: Creates structured notes with YAML frontmatter and backlinks in your Obsidian Vault
-- **Command Palette UI**: Spotlight-style search accessible via Alt+Space
+### Core Components
+1. **Context Capture Engine** - Captures screen content, clipboard data, and active window context
+2. **Privacy & Redaction System** - Automatically masks sensitive information before storage  
+3. **LM Studio AI Integration** - Uses local LLMs for semantic understanding and entity extraction
+4. **Obsidian Knowledge Sync** - Creates structured Markdown notes with YAML frontmatter
+5. **Command Palette UI** - Spotlight-style interface accessible via `Alt+Space`
 
-## Architecture
+## Technical Stack
 
-MindLoom consists of:
-1. **Core Engine** (Rust): Handles capture, privacy, LLM interaction, database storage
-2. **Frontend UI** (React + TypeScript): Command palette and settings interface
-3. **System Integration**: Tauri-based desktop application with system tray integration
+### Backend (Rust)
+- **Framework**: Tauri v2  
+- **Database**: SQLite with FTS5 virtual tables for full-text search
+- **Storage**: Local file storage + database for metadata
+- **Privacy**: Regex-based PII redaction and exclusion lists
+- **OCR**: Image processing and text extraction
 
-## Prerequisites
+### Frontend (React/TypeScript)
+- **Framework**: React 19 + TypeScript + Vite  
+- **UI Framework**: Tailwind CSS
+- **Icons**: Lucide Icons
+- **State Management**: Built-in React hooks
+
+## Core Modules
+
+### Context Capture Engine (`src-tauri/src/capture`)
+- Screen capture every 3-5 seconds with deduplication
+- Perceptual hash comparison to avoid redundant processing  
+- Clipboard monitoring using `arboard`
+- Window context tracking (title, process)
+
+### Privacy & Redaction (`src-tauri/src/privacy`)
+- PII redaction patterns for credit cards, API keys, emails
+- Application exclusion lists for private mode
+- Automatic [REDACTED] masking
+
+### Database System (`src-tauri/src/db`) 
+- SQLite with FTS5 virtual tables for search capabilities  
+- Schema designed for context items and metadata storage
+
+### LM Studio Integration (`src-tauri/src/llm`)
+- HTTP client to local LM Studio API at `http://localhost:1234/v1/chat/completions`
+- JSON response format forcing for reliable entity extraction
+- Prompt optimization for task/research classification  
+
+### Obsidian Sync Engine (`src-tauri/src/obsidian`)  
+- Daily Notes generator in `Daily Notes/YYYY-MM-DD.md` 
+- Structured note generation with YAML frontmatter
+- Auto-backlink creation using Obsidian-style `[[Notes]]`
+
+## Features Implemented
+
+✅ **Context Capture**: Screen capture + clipboard monitoring + window context
+✅ **Privacy Protection**: PII masking and application exclusions  
+✅ **Local LLM Integration**: LM Studio API client for knowledge processing
+✅ **Obsidian Sync**: Daily notes and structured base creation
+✅ **Command Palette UI**: Global shortcut `Alt+Space` with search
+✅ **System Tray Integration**: Background daemon functionality
+
+## Build Requirements
 
 - Rust 1.70+
-- Node.js 18+
-- LM Studio running on `http://localhost:1234/v1`
-- Obsidian Vault configured for sync
+- Node.js 20+
+- Tauri CLI: `npm install -g @tauri-apps/cli`
 
-## Setup
+## How to Build
 
-1. Clone this repository
-2. Run `cargo build` to compile the Rust backend
-3. Run `npm install && npm run dev` to start development server
-4. Configure your Obsidian Vault path in settings
+```bash
+# Install dependencies
+npm install
+
+# Run in development mode  
+npm run dev
+
+# Build for production 
+cargo build --release
+```
+
+## Project Structure
+
+```
+mindloom/
+├── src-tauri/               # Rust backend modules
+│   ├── src/
+│   │   ├── capture/         # Screen & clipboard capture logic
+│   │   ├── config/          # Configuration management  
+│   │   ├── db/              # Database schema and operations
+│   │   ├── llm/             # LM Studio client integration
+│   │   ├── obsidian/        # Obsidian sync engine
+│   │   ├── ocr/             # Optical character recognition
+│   │   └── privacy/         # Privacy protection & redaction
+│   ├── Cargo.toml           # Rust dependencies and build config  
+│   └── tauri.conf.json      # Tauri configuration
+├── src/                     # TypeScript frontend (React)
+│   ├── App.tsx              # Main component with palette UI
+│   └── App.css              # Styles for command palette
+├── package.json             # NPM dependencies and build scripts
+└── README.md                # This documentation  
+```
 
 ## Usage
 
-1. Launch MindLoom from system tray
-2. Use Alt+Space to open command palette for search and actions
-3. Context is automatically captured every 5 seconds (configurable)
-4. Notes appear in your Obsidian Vault under `MindLoom/` directory
+1. Run `npm run dev` to start development server
+2. Use `Alt+Space` (or `Cmd+Shift+Space`) to open the command palette
+3. Type commands or search recent context items 
+4. View and manage your knowledge base in Obsidian
 
-## Configuration
+## Privacy & Security
 
-Configuration is stored in `mindloom_config.json`:
-```json
-{
-  "obsidian_vault_path": "/path/to/your/vault",
-  "lm_studio_base_url": "http://localhost:1234/v1",
-  "capture_interval_seconds": 5,
-  "excluded_apps": [
-    "bitwarden.exe",
-    "1password.exe"
-  ]
-}
-```
+- All processing happens locally - no data leaves your machine
+- Configurable exclusion lists for sensitive applications  
+- Automatic PII redaction using regex patterns
+- No external dependencies required (SQLite bundled)
 
-## Development
+## Roadmap 
 
-To contribute:
-1. Fork the repository
-2. Create feature branches
-3. Submit pull requests
+- Enhanced OCR with better text extraction
+- Support for more LLM backends beyond LM Studio
+- Advanced knowledge graph construction
+- Mobile sync capabilities
 
-## License
+---
 
-MIT
+*Built with Tauri, Rust, and TypeScript*

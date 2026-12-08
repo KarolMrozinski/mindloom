@@ -1,25 +1,39 @@
 [package]
 name = "mindloom"
 version = "0.1.0"
+description = "Local-First Context OS & Obsidian Knowledge Engine"
+authors = ["MindLoom Team"]
+license = ""
+repository = ""
 edition = "2021"
+rust-version = "1.70"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
+[build-dependencies]
+tauri-build = { version = "2.0.0" }
+
 [dependencies]
-tauri = { version = "2.0", features = ["shell-open"] }
+tauri = { version = "2.0", features = ["shell"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 tokio = { version = "1.0", features = ["full"] }
-rusqlite = { version = "0.31" }
+rusqlite = { version = "0.31", features = ["bundled"] }
 reqwest = { version = "0.12", features = ["json"] }
+thiserror = "2.0"
+anyhow = "1.0"
 image = "0.24"
-regex = "1.0"
-toml = "0.8"
-chrono = "0.4"
-arboard = "3.0"
+arboard = "3.7"
+clipboard-win = "5.5"
+muda = "0.22"
 
-[target.'cfg(windows)'.dependencies]
-winapi = { version = "0.3", features = ["winuser", "processthreadsapi", "psapi", "wingdi"] }
+[features]
+# by default Tauri runs in production mode
+default = ["custom-protocol"]
+# this feature is used used for production builds where `devPath` points to the filesystem
+# DO NOT remove this
+custom-protocol = ["tauri/custom-protocol"]
 
-[build-dependencies]
-tauri-build = "2.0"
+[lib]
+name = "mindloom_lib"
+crate-type = ["cdylib", "rlib"]
