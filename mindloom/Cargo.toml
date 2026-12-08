@@ -1,0 +1,30 @@
+[package]
+name = "mindloom"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+tauri = { version = "2.13" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+rusqlite = { version = "0.31" }
+tokio = { version = "1.0", features = ["full"] }
+reqwest = { version = "0.12", features = ["json"] }
+regex = "1.0"
+image = "0.24"
+chrono = "0.4"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+panic = "abort"
+strip = true
+codegen-units = 1
+lto = true
+opt-level = "z"
+
+[[test]]
+name = "integration_test"
+path = "src-tauri/tests/integration_test.rs"
