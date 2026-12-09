@@ -1,0 +1,10 @@
+C:\Users\edgie\Desktop\EEE\MindLoom\mindloom\target\debug\build\crc32fast/bc77c4569d5dd3e4\out\crc32fast-bc77c4569d5dd3e4.d: C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\lib.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\baseline.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\combine.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\specialized\mod.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\table.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\specialized\pclmulqdq.rs
+
+C:\Users\edgie\Desktop\EEE\MindLoom\mindloom\target\debug\build\crc32fast/bc77c4569d5dd3e4\out\libcrc32fast-bc77c4569d5dd3e4.rmeta: C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\lib.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\baseline.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\combine.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\specialized\mod.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\table.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\specialized\pclmulqdq.rs
+
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\lib.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\baseline.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\combine.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\specialized\mod.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\table.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\specialized\pclmulqdq.rs:

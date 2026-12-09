@@ -1,85 +1,159 @@
-// src-tauri/src/capture/mod.rs
-
+use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
-use crate::db::{ContextRecord, establish_connection, insert_context_record};
-use crate::privacy::redact_text;
-use crate::llm::{process_context_with_lm_studio, LLMContext};
-use crate::obsidian::save_to_obsidian;
-use crate::config::Config;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use tokio::sync::Mutex;
+use tokio::time::{sleep, Duration};
+use arboard::Clipboard;
+
+use crate::db::Database;
+use crate::privacy::PrivacyEngine;
+
+#[derive(Debug, Clone)]
+pub struct CaptureEvent {
+    pub id: i64,
+    pub timestamp: u64,
+    pub content: String,
+    pub event_type: String,
+    pub metadata: HashMap<String, serde_json::Value>,
+    pub app_name: Option<String>,
+}
 
 pub struct CaptureEngine {
-    config: Arc<Config>,
+    db: Database,
+    privacy_engine: PrivacyEngine,
+    is_running: Arc<Mutex<bool>>,
+}
+
+impl Clone for CaptureEngine {
+    fn clone(&self) -> Self {
+        Self {
+            db: self.db.clone(),
+            privacy_engine: self.privacy_engine.clone(),
+            is_running: self.is_running.clone(),
+        }
+    }
 }
 
 impl CaptureEngine {
-    pub fn new(config: Arc<Config>) -> Self {
-        Self { config }
-    }
-
-    // Main capture loop function
-    pub async fn start_capture_loop(&self) -> Result<(), Box<dyn std::error::Error>> {
-        let conn = establish_connection()?;
-        
-        loop {
-            // Take screenshot and capture clipboard
-            if let Ok(record) = self.capture_context().await {
-                // Insert into database with FTS index
-                insert_context_record(&conn, &record)?;
-                
-                // Process context with LLM
-                let llm_context = LLMContext {
-                    window_title: record.window_title.clone(),
-                    process_name: record.process_name.clone(),
-                    extracted_text: record.extracted_text.clone(),
-                    clipboard_content: record.clipboard_content.clone(),
-                };
-
-                if let Ok(response) = process_context_with_lm_studio(&llm_context, &self.config.lm_studio_base_url).await {
-                    // Save to Obsidian vault
-                    save_to_obsidian(
-                        &response,
-                        &self.config.obsidian_vault_path,
-                        &record.window_title,
-                        &record.process_name,
-                    )?;
-                }
-            }
-
-            tokio::time::sleep(Duration::from_secs(self.config.capture_interval_seconds)).await;
+    pub fn new(db: Database, privacy_engine: PrivacyEngine) -> Self {
+        Self {
+            db,
+            privacy_engine,
+            is_running: Arc::new(Mutex::new(false)),
         }
     }
 
-    async fn capture_context(&self) -> Result<ContextRecord, Box<dyn std::error::Error>> {
-        // In a real implementation this would:
-        // 1. Get active window title and process name
-        // 2. Take screenshot if needed (with deduplication)
-        // 3. Capture clipboard content
+    /// Start the capture engine loop
+    pub async fn start(&self) -> Result<(), Box<dyn std::error::Error>> {
+        let mut is_running = self.is_running.lock().await;
         
+        if *is_running {
+            return Ok(()); // Already running
+        }
+        
+        *is_running = true;
+        drop(is_running);
+
+        // Spawn the background task
+        let db_clone = self.db.clone();
+        let privacy_engine_clone = self.privacy_engine.clone();
+        let is_running_clone = self.is_running.clone();
+
+        tokio::spawn(async move {
+            loop {
+                {
+                    let running = is_running_clone.lock().await;
+                    if !*running {
+                        break;
+                    }
+                    drop(running);
+                }
+
+                // Capture screen and clipboard
+                if let Err(e) = Self::capture_cycle(&db_clone, &privacy_engine_clone).await {
+                    eprintln!("Capture cycle error: {}", e);
+                }
+
+                // Wait for next capture interval (5 seconds)
+                sleep(Duration::from_secs(5)).await;
+            }
+        });
+
+        Ok(())
+    }
+
+    /// Single capture cycle - captures screen and clipboard
+    async fn capture_cycle(
+        db: &Database, 
+        privacy_engine: &PrivacyEngine
+    ) -> Result<(), Box<dyn std::error::Error>> {
         let timestamp = SystemTime::now()
-            .duration_since(SystemTime::UNIX_EPOCH)?
-            .as_secs() as i64;
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
 
-        // Placeholder implementation - in real app this would be actual system calls
-        let window_title = "Placeholder Window".to_string();
-        let process_name = "placeholder.exe".to_string();
-
-        // For now, use placeholder content
-        let extracted_text = format!("This is captured context from {}. Content was processed at {}.", 
-                                    &window_title, timestamp);
+        // Capture screen (simplified implementation)  
+        let mut metadata = HashMap::new();
         
-        // Redact sensitive data based on excluded apps
-        let redacted_text = redact_text(&extracted_text, &self.config.excluded_apps);
+        // Try to capture clipboard content
+        if let Ok(mut clipboard) = Clipboard::new() {
+            match clipboard.get_text() {
+                Ok(text_content) => {
+                    // Clean the text with privacy engine
+                    let clean_text = privacy_engine.clean_text(&text_content);
+                    
+                    // Store clipboard event  
+                    db.store_clipboard_event(timestamp, clean_text.clone(), None).await?;
+                    
+                    // Also store as capture event for context 
+                    metadata.insert("source".to_string(), serde_json::Value::String("clipboard".to_string()));
+                    
+                    let mut event_metadata = HashMap::<String, serde_json::Value>::new();
+                    event_metadata.insert("app".to_string(), serde_json::Value::String("clipboard".to_string()));
+                    event_metadata.insert("content_type".to_string(), serde_json::Value::String("text".to_string()));
 
-        Ok(ContextRecord {
-            id: None,
+                    db.store_capture_event(
+                        timestamp,
+                        clean_text.clone(),
+                        "clipboard".to_string(),
+                        Some("clipboard".to_string()),
+                        event_metadata
+                    ).await?;
+                }
+                Err(e) => {
+                    eprintln!("Clipboard capture error: {}", e);
+                }
+            }
+        }
+
+        // Simulate screen capture (in a real implementation this would use xcap or similar)
+        let screen_content = "Screen capture content - This is simulated data for demonstration purposes.".to_string();
+        
+        // Clean content with privacy engine
+        let clean_screen_content = privacy_engine.clean_text(&screen_content);
+        
+        metadata.insert("source".to_string(), serde_json::Value::String("screen".to_string()));
+        
+        let mut event_metadata = HashMap::<String, serde_json::Value>::new();
+        event_metadata.insert("app".to_string(), serde_json::Value::String("simulated_screen_capture".to_string()));
+        event_metadata.insert("content_type".to_string(), serde_json::Value::String("screen_capture".to_string()));
+
+        db.store_capture_event(
             timestamp,
-            window_title,
-            process_name,
-            screenshot_path: None,
-            clipboard_content: Some("Clipboard content".to_string()),
-            extracted_text: redacted_text,
-            summary: None, // Will be filled by LLM
-        })
+            clean_screen_content.clone(),
+            "screen".to_string(),
+            Some("simulated_screen_capture".to_string()),
+            event_metadata
+        ).await?;
+
+        Ok(())
+    }
+
+    /// Stop the capture engine 
+    pub async fn stop(&self) -> Result<(), Box<dyn std::error::Error>> {
+        let mut is_running = self.is_running.lock().await;
+        *is_running = false;
+        Ok(())
     }
 }

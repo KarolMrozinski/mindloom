@@ -1,0 +1,12 @@
+C:\Users\edgie\Desktop\EEE\MindLoom\mindloom\target\debug\build\cookie/ac78cad5e59bedfe\out\cookie-ac78cad5e59bedfe.d: C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\lib.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\builder.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\parse.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\jar.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\delta.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\same_site.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\expiration.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\prefix.rs
+
+C:\Users\edgie\Desktop\EEE\MindLoom\mindloom\target\debug\build\cookie/ac78cad5e59bedfe\out\libcookie-ac78cad5e59bedfe.rmeta: C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\lib.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\builder.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\parse.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\jar.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\delta.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\same_site.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\expiration.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\prefix.rs
+
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\lib.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\builder.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\parse.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\jar.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\delta.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\same_site.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\expiration.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\prefix.rs:
