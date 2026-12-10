@@ -1,0 +1,267 @@
+================================================================================
+PROPRIETARY SOURCE-AVAILABLE (WEB VIEW-ONLY)
+Copyright (C) 2026 Karol Mrozinski. All Rights Reserved.
+
+This repository is published STRICTLY FOR VISUAL CODE REVIEW IN A WEB BROWSER
+(non-operational research exhibit & work-in-progress archive). Downloading,
+cloning, executing, modifying, commercial use, redistribution, or AI/LLM
+training and context retention is STRICTLY PROHIBITED worldwide.
+================================================================================
+
+SPDX-License-Identifier: LicenseRef-Proprietary-View-Only
+TDM-Reservation: 1
+
+LIMITED SOURCE-AVAILABLE & WEB VIEW-ONLY LICENSE (PROPRIETARY)
+
+Copyright (C) 2026 Karol Mrozinski. All rights reserved.
+
+This License applies automatically, globally, and unconditionally across all
+jurisdictions worldwide to the entire [MINDLOOM] repository, including all
+directories, subdirectories, modules, submodules, branches, tags, commits,
+source code files, algorithms, frameworks, architectures, documentation,
+drafts, assets, models, datasets, and configuration files contained therein
+(the "Software"), regardless of whether individual files carry a separate
+copyright notice.
+
+1. STRICT WEB-ONLY RESEARCH EXHIBIT, WIP STATUS & AUTOMATIC TERMINATION
+
+The Software is published by the Author (Karol Mrozinski) strictly as a static,
+read-only, non-operational research exhibit and personal development archive.
+Publication of the Software does not constitute placing a product on the
+market, a commercial offer, a public promise, a licensing invitation, or any
+binding legal commitment under the Polish Civil Code (including Articles 66 and
+71 KC), European Union regulations, United States federal or state law, or
+any law in Asia, China, or any other jurisdiction worldwide.
+
+The Software is in an experimental, incomplete, or work-in-progress (WIP)
+state; associated documentation, comments, and specifications may be partial,
+outdated, or placeholder drafts. The Author reserves the absolute right to
+modify, refactor, abandon, suspend, or permanently delete any part of the
+Software at any time without notice and without any continuing presence,
+availability, or obligation.
+
+A strictly personal, revocable, non-exclusive, and non-transferable
+permission is hereby granted to any individual accessing the official
+repository solely to visually inspect and read the source code directly
+through the hosting platform's web browser interface for personal evaluation,
+recruitment screening, or academic code-review purposes.
+
+This limited permission terminates automatically and immediately without notice
+if you breach any term, condition, or restriction of this License. Upon
+termination, you must immediately and permanently delete, destroy, and purge
+all copies, clones, caches, downloads, and backups of the Software in your
+possession or control.
+
+2. STRICT PROHIBITION OF DOWNLOADING, CLONING, EXECUTION, SAAS & DERIVATIVES
+
+The Author provides the Software strictly for direct visual inspection in a
+web browser. No permission is granted to download, clone, archive, or store
+local copies of the Software, except strictly as transient, automatic browser
+caching required to render the web page.
+
+Specifically, no permission is granted to:
+- clone (via git or any other protocol), download as an archive (ZIP/TAR),
+  mirror, scrape, or retain offline copies of the Software;
+- run, execute, deploy, interpret, build, or compile the Software (in whole or
+  in part) in any local, cloud, virtualized, containerized, or bare-metal
+  environment;
+- provide, host, or expose the Software or its functionality as a network
+  service, cloud platform, SaaS, PaaS, API, or managed service;
+- modify, adapt, translate, patch, or create derivative works based on the
+  Software;
+- redistribute, re-upload, publish, share internally with third parties or
+  contractors, or create public forks of the Software on any platform or
+  network (except strictly as technically permitted by the hosting platform's
+  native interface for personal bookmarking, without any right to clone,
+  download, execute, modify, or redistribute);
+- sublicense, sell, rent, lease, pledge, or transfer any rights to the
+  Software;
+- reverse engineer, decompile, disassemble, or otherwise attempt to derive
+  operational binaries or bypass technical restrictions;
+- extract, replicate, or re-implement the underlying algorithms, protocols,
+  data structures, or system architectures (including via "clean-room"
+  re-implementation) to build competing, commercial, or operational software;
+- incorporate the Software, or any snippet thereof, into any system, product,
+  service, infrastructure, or operational environment.
+
+3. PROHIBITION OF AI TRAINING, CONTEXT RETENTION & TEXT/DATA MINING (TDM OPT-OUT)
+
+You are strictly prohibited from using the Software, its source code,
+algorithms, comments, or documentation to train, fine-tune, validate, test,
+align, or evaluate any artificial intelligence, machine learning, neural
+network, or large language models (LLMs), or to generate synthetic training
+datasets, indexes, or vector embeddings.
+
+PROHIBITION OF AI CONTEXT LOGGING & THIRD-PARTY MODEL RETENTION: You may not
+submit, ingest, summarize, or process any part of the Software through any AI
+assistant, browser agent, or LLM service unless such tool operates strictly
+under a binding Zero-Data-Retention (ZDR) policy where inputs and context
+windows are neither logged, stored in persistent memory, indexed for
+Retrieval-Augmented Generation (RAG), nor used to train or improve models for
+any other user. Any AI provider, automated agent, or search system accessing
+the Software is strictly prohibited from memorizing, caching, or reproducing
+any portion of the Software in outputs generated for third parties.
+
+Pursuant to Article 4 of Directive (EU) 2019/790 (DSM Directive) and
+applicable Polish and international copyright law, the Author expressly
+reserves all rights and opts out of any exception or limitation for text and
+data mining (TDM), automated scraping, crawling, or dataset harvesting.
+
+4. STRICT PROHIBITION OF COMMERCIAL, MILITARY, REGULATORY & CRITICAL USE
+
+Any commercial use, internal corporate evaluation beyond initial recruitment
+screening, integration into proprietary products or platforms, for-profit
+services, critical national infrastructure, defense systems, military
+projects, dual-use applications, offensive security operations, automated
+decision-making systems, or live operational environments is strictly
+prohibited.
+
+The Software is not intended for deployment and does not conform to, nor is it
+certified under, any national, regional, or international regulatory, safety,
+cybersecurity, cryptographic, data-protection, or AI compliance regime
+(including, without limitation, the EU Cyber Resilience Act, EU AI Act, GDPR,
+US federal or state statutes, or cybersecurity, data, algorithm, and export
+laws of the People's Republic of China or any other Asian, European, or
+global jurisdiction).
+
+5. INDEPENDENT CREATION & PASSIVE SECURITY REVIEW ONLY
+
+The Software represents the independent, original work of the Author created
+for theoretical, educational, and research purposes. Any conceptual,
+structural, or functional similarity to existing commercial products,
+platforms, or services is purely coincidental or derived from general computer
+science principles.
+
+Any security review conducted on the Software must remain strictly passive and
+static (visual code inspection in the web interface only). Active execution,
+downloading, fuzzing, probing, or deployment against any systems or networks
+is strictly forbidden.
+
+If you identify a potential vulnerability in the Software, you agree to report
+it privately to the Author and maintain strict confidentiality for at least
+ninety (90) days. Submitting a report grants no right to financial
+compensation, reward, or bug bounty, and imposes no obligation on the Author
+to respond, acknowledge, or remediate.
+
+6. MORAL RIGHTS, TRADEMARKS & GLOBAL EXPORT / COMPLIANCE DISCLAIMER
+
+All moral rights of the Author (autorskie prawa osobiste) under Article 16 of
+the Polish Act on Copyright and Related Rights and the Berne Convention are
+strictly reserved. You may not remove, obscure, or alter any attribution,
+copyright notice, or author identification, nor claim authorship of the
+Software.
+
+The name "[MINDLOOM]" and associated branding remain the exclusive property
+of the Author and may not be used without prior written consent.
+
+Any individual or entity viewing the Software from any territory assumes
+absolute, sole, and exclusive responsibility for complying with all local,
+national, regional, and international laws applicable in their jurisdiction
+(including in the European Union, the United States, the People's Republic of
+China, and all other countries), including export control, dual-use
+regulations, international sanctions, telecommunications rules, and
+cryptographic compliance requirements.
+
+7. COMPLETE EXCLUSION OF WARRANTIES, DUTY OF CARE & STATUTORY LIABILITY (RĘKOJMIA)
+
+THE SOFTWARE IS PROVIDED "AS IS", "AS AVAILABLE", AND "WITH ALL FAULTS",
+WITHOUT WARRANTY, CONDITION, OR REPRESENTATION OF ANY KIND, EXPRESS, IMPLIED,
+OR STATUTORY, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, COMPLETENESS, ACCURACY, RELIABILITY,
+SECURITY, SAFETY, AVAILABILITY, OR NONINFRINGEMENT.
+
+YOU ACKNOWLEDGE THAT THE SOFTWARE IS AN UNFINISHED, EXPERIMENTAL RESEARCH
+ARTIFACT AND MAY CAUSE SYSTEM INSTABILITY, RESOURCE LOCKING, CRASHES, DATA
+CORRUPTION, OR HARDWARE AND SOFTWARE CONFLICTS IF EXECUTED IN BREACH OF THIS
+LICENSE.
+
+THE AUTHOR ASSUMES NO DUTY OF CARE, NO CONTINUING RESPONSIBILITY, AND NO
+OBLIGATION TO PROVIDE MAINTENANCE, TECHNICAL SUPPORT, UPDATES, BUG FIXES,
+SECURITY PATCHES, DOCUMENTATION, CORRESPONDENCE, OR ASSISTANCE OF ANY KIND,
+AND SHALL IN NO EVENT BE OBLIGATED TO INCUR ANY COSTS, EXPENSES, FINES, OR
+FINANCIAL OUTLAYS IN ANY CURRENCY OR JURISDICTION IN CONNECTION WITH THE
+SOFTWARE.
+
+TO THE MAXIMUM EXTENT PERMITTED UNDER POLISH LAW (INCLUDING ARTICLE 558 § 1 OF
+THE POLISH CIVIL CODE) AND ANY APPLICABLE LAW WORLDWIDE, ALL STATUTORY
+WARRANTIES FOR PHYSICAL AND LEGAL DEFECTS (RĘKOJMIA) AND ALL IMPLIED
+STATUTORY DUTIES ARE EXPRESSLY EXCLUDED.
+
+8. GLOBAL LIMITATION OF LIABILITY, COVENANT NOT TO SUE & INDEMNIFICATION
+
+IN NO EVENT AND UNDER NO LEGAL THEORY (WHETHER IN CONTRACT, TORT, STRICT
+LIABILITY, NEGLIGENCE, STATUTORY DUTY, REGULATORY ENFORCEMENT, OR OTHERWISE)
+SHALL THE AUTHOR BE LIABLE TO ANY INDIVIDUAL, COMPANY, GOVERNMENT, OR ENTITY
+ANYWHERE IN THE WORLD FOR ANY CLAIM, DAMAGES, LOSSES, PENALTIES, COSTS, OR
+OTHER LIABILITY ARISING FROM, OUT OF, OR IN CONNECTION WITH THE PUBLICATION OF
+THE SOFTWARE OR THE VIEWING, DOWNLOADING, USE, EXECUTION, OR MISUSE THEREOF,
+INCLUDING ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, PUNITIVE, OR
+CONSEQUENTIAL DAMAGES (INCLUDING SYSTEM FAILURE, RESOURCE LOCKOUT, LOSS OF
+DATA, LOSS OF PROFITS, OR BUSINESS INTERRUPTION), EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGES.
+
+COVENANT NOT TO SUE & IRREVOCABLE WAIVER: By accessing or viewing the Software
+from any location worldwide, you irrevocably waive and release any and all
+claims, demands, regulatory complaints, or causes of action against the
+Author, and you covenant and agree never to initiate, join, or support any
+lawsuit, arbitration, administrative proceeding, class action, or collective
+claim against the Author in any court or tribunal worldwide arising out of
+your access to or unauthorized use of the Software.
+
+INDEMNIFICATION: You agree to indemnify, defend, and hold harmless the Author
+from and against any and all claims, liabilities, damages, losses, regulatory
+fines, and legal expenses (including reasonable attorneys' fees) arising out
+of or related to your breach of this License, unauthorized downloading,
+cloning, execution, SaaS hosting, re-hosting, or deployment of the Software,
+or violation of any applicable domestic or foreign laws or third-party rights.
+
+9. NO IMPLIED LICENSE & PATENT RESERVATION
+
+No other rights are granted by this License, whether by implication, estoppel,
+or otherwise. Nothing in this License grants any license, immunity, or right
+under any patent, patent application, utility model, or trade secret owned or
+controlled by the Author. All rights not expressly granted are reserved by the
+Author.
+
+THIRD-PARTY DEPENDENCIES, RUNTIMES & TRADEMARKS: The Software may be built
+upon, interface with, or declare dependencies on external programming
+languages, compilers, runtimes, frameworks, libraries, APIs, or third-party
+software ecosystems. This License governs solely the Author's original code
+and materials contained in this repository and does not alter, supersede, or
+claim ownership over any third-party components, which remain subject to
+their respective original licenses. Any references to external technologies or
+interoperable platforms in documentation or repository metadata are strictly
+descriptive, and all third-party trademarks remain the property of their
+respective owners.
+
+10. EXCLUSIVE GOVERNING LAW, JURISDICTION, NO WAIVER & SURVIVAL
+
+This License and any non-contractual obligations arising out of or in
+connection with it shall be governed exclusively by and construed in
+accordance with the laws of the Republic of Poland, expressly excluding its
+conflict-of-law principles, any foreign statutory or mandatory rules to the
+maximum extent waivable, and the United Nations Convention on Contracts for
+the International Sale of Goods (CISG).
+
+Any disputes, claims, or proceedings arising out of or in connection with this
+License or the Software shall be submitted to the sole and exclusive
+jurisdiction of the competent common courts in Warsaw, Poland.
+
+No failure, silence, inactivity, or delay by the Author in exercising any
+right or remedy under this License shall operate as a waiver thereof, nor
+shall any single or partial exercise preclude any other or further exercise of
+any right.
+
+Sections 2 through 10 shall survive any termination of this License or deletion
+of the repository indefinitely. If any provision of this License is held to be
+invalid or unenforceable under applicable law, such provision shall be
+reformed only to the minimum extent necessary to make it enforceable, and the
+remaining provisions shall remain in full force and effect.
+
+ENTIRE AGREEMENT & BINDING ACCEPTANCE: This License constitutes the entire
+and exclusive statement of terms governing access to the Software and
+supersedes all prior or contemporaneous understandings, communications, or
+interpretations. By viewing or accessing the Software in any manner from any
+jurisdiction, you acknowledge that you have read, understood, and irrevocably
+agreed to be bound by all terms of this License, and you are estopped from
+asserting any conflicting rights, remedies, or jurisdiction under foreign law.

@@ -9,7 +9,7 @@
   [![React 19](https://img.shields.io/badge/React-19.0-61DAFB?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)
   [![Obsidian](https://img.shields.io/badge/Obsidian-Vault%20Sync-7057FF?style=for-the-badge&logo=obsidian&logoColor=white)](https://obsidian.md/)
   [![LM Studio](https://img.shields.io/badge/LM%20Studio-Local%20LLM-purple?style=for-the-badge)](https://lmstudio.ai/)
-  [![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
+  [![License](https://img.shields.io/badge/License-green?style=for-the-badge)](LICENSE)
 
   <p align="center">
     <b>A privacy-native operating system that continuously transforms unstructured desktop activity into structured, actionable organizational knowledge—enabling fully automated workflow synthesis with zero cloud footprint.</b>
@@ -147,6 +147,6 @@ MindLoom is designed around **Zero-Trust Local Execution**:
 
 <div align="center">
 
-  <sub>Crafted for high-assurance local intelligence. Standardized under MIT License.</sub>
+  <sub>Crafted for high-assurance local intelligence.<sub>
 
 </div>

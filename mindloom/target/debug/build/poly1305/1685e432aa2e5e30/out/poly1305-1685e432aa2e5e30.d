@@ -1,0 +1,10 @@
+C:\Users\edgie\Desktop\EEE\MindLoom\mindloom\target\debug\build\poly1305/1685e432aa2e5e30\out\poly1305-1685e432aa2e5e30.d: C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\poly1305-0.8.0\src\lib.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\poly1305-0.8.0\src\backend.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\poly1305-0.8.0\src\backend\avx2.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\poly1305-0.8.0\src\backend\avx2\helpers.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\poly1305-0.8.0\src\backend\autodetect.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\poly1305-0.8.0\src\backend\soft.rs
+
+C:\Users\edgie\Desktop\EEE\MindLoom\mindloom\target\debug\build\poly1305/1685e432aa2e5e30\out\libpoly1305-1685e432aa2e5e30.rmeta: C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\poly1305-0.8.0\src\lib.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\poly1305-0.8.0\src\backend.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\poly1305-0.8.0\src\backend\avx2.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\poly1305-0.8.0\src\backend\avx2\helpers.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\poly1305-0.8.0\src\backend\autodetect.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\poly1305-0.8.0\src\backend\soft.rs
+
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\poly1305-0.8.0\src\lib.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\poly1305-0.8.0\src\backend.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\poly1305-0.8.0\src\backend\avx2.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\poly1305-0.8.0\src\backend\avx2\helpers.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\poly1305-0.8.0\src\backend\autodetect.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\poly1305-0.8.0\src\backend\soft.rs:

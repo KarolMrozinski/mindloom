@@ -1,185 +1,343 @@
-// src-tauri/src/lib.rs
-
-#![cfg_attr(mobile, no_main)]
+// Prevents additional console window on Windows in release
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod capture;
 mod privacy;
 mod db;
 mod llm;
 mod obsidian;
-mod session;
+mod agent;
+mod automation;
+mod p2p;
+mod plugins;
+mod crypto;
+mod ingestor;
 mod rag;
+mod session;
 mod ambient;
 mod audio;
 mod bridge;
 
-use std::sync::Arc;
-use tauri::{Manager, State};
-use tokio::sync::Mutex;
+use tauri::Manager;
 
-#[derive(Clone)]
-pub struct AppState {
-    pub db: Arc<Mutex<db::Database>>,
-    pub privacy_engine: Arc<Mutex<privacy::PrivacyEngine>>,
-    pub llm_client: Arc<Mutex<llm::LlmClient>>,
-    pub session_aggregator: Arc<Mutex<session::SessionAggregator>>,
-    pub rag_engine: Arc<Mutex<rag::RagEngine>>,
-    pub ambient_engine: Arc<Mutex<ambient::AmbientEngine>>,
-    pub bridge_state: Arc<Mutex<bridge::BridgeState>>,
-}
-
-#[cfg_attr(mobile, mobile_entry_point)]
-pub fn run() {
-    let app = tauri::Builder::default()
-        .setup(|app| {
-            // Initialize database
-            let db = db::Database::new();
-            
-            // Initialize privacy engine  
-            let privacy_engine = privacy::PrivacyEngine::new();
-            
-            // Initialize LLM client
-            let llm_client = llm::LlmClient::new("http://localhost:1234/v1/chat/completions");
-            
-            // Initialize session aggregator
-            let session_aggregator = session::SessionAggregator::new(db.clone());
-            
-            // Initialize RAG engine 
-            let rag_engine = rag::RagEngine::new(db.clone(), llm_client.clone(), privacy_engine.clone());
-            
-            // Initialize ambient engine  
-            let ambient_engine = ambient::AmbientEngine::new();
-            
-            // Initialize Obsidian manager
-            let obsidian_manager = obsidian::ObsidianManager::new("/path/to/vault".to_string());
-            
-            // Get API token from config or generate one
-            let api_token = "mindloom-api-token-12345".to_string(); // In production this would come from config.rs
-            
-            // Initialize bridge state
-            let bridge_state = bridge::BridgeState::new(
-                db.clone(),
-                privacy_engine.clone(), 
-                llm_client.clone(),
-                obsidian_manager,
-                api_token
-            );
-            
-            // Store in app state
-            let app_state = AppState {
-                db: Arc::new(Mutex::new(db)),
-                privacy_engine: Arc::new(Mutex::new(privacy_engine)),
-                llm_client: Arc::new(Mutex::new(llm_client)),
-                session_aggregator: Arc::new(Mutex::new(session_aggregator)),
-                rag_engine: Arc::new(Mutex::new(rag_engine)),
-                ambient_engine: Arc::new(Mutex::new(ambient_engine)),
-                bridge_state: Arc::new(Mutex::new(bridge_state)),
-            };
-            
-            app.manage(app_state);
-            
-            // Start background tasks including bridge server
-            let handle = app.handle();
-            let bridge_state_clone = app_state.bridge_state.clone();
-            
-            tokio::spawn(async move {
-                start_background_tasks(handle, bridge_state_clone).await;
-            });
-            
-            Ok(())
-        })
-        .invoke_handler(tauri::generate_handler![
-            capture_context,
-            stream_rag_query, 
-            synthesize_session,
-            get_current_session,
-            check_ambient_context
-        ])
-        .system_tray(tauri::SystemTray::new())
-        .on_system_tray_event(|app, event| {
-            match event {
-                tauri::SystemTrayEvent::LeftClick { position: _, size: _ } => {
-                    // Show main window or toggle visibility
-                    if let Some(window) = app.get_window("main") {
-                        window.show().unwrap();
-                    }
-                }
-                _ => {}
-            }
-        })
-        .build(tauri::generate_context!())
-        .expect("error while running tauri application");
-
-    app.run(|_app_handle, event| match event {
-        tauri::RunEvent::Exit => {
-            // Cleanup tasks on exit
-        }
-        _ => {}
-    });
-}
-
-// Background task that runs continuously in the background
-async fn start_background_tasks(handle: tauri::AppHandle, bridge_state: Arc<Mutex<bridge::BridgeState>>) {
-    loop {
-        // Capture context every 5 seconds  
-        if let Some(window) = handle.get_window("main") {
-            window.emit("context-captured", "background capture").unwrap();
-        }
-        
-        tokio::time::sleep(tokio::time::Duration::from_secs(5)).await;
+// Research Swarm Commands
+#[tauri::command]
+async fn run_research_swarm(
+    app_handle: tauri::AppHandle,
+    topic: String,
+    depth: i32
+) -> Result<(), String> {
+    let swarm_engine = agent::swarm::SwarmEngine::new("http://localhost:1234");
+    
+    match swarm_engine.run_research_swarm(app_handle, &topic, depth).await {
+        Ok(_) => Ok(()),
+        Err(e) => Err(format!("Failed to run research swarm: {}", e)),
     }
 }
 
-// Tauri commands
+// Canvas Generator Commands
 #[tauri::command]
-async fn capture_context(
-    app_state: State<'_, AppState>,
+async fn generate_obsidian_canvas(
+    app_handle: tauri::AppHandle,
+    topic: String
 ) -> Result<(), String> {
-    let mut db = app_state.db.lock().await;
-    let context = capture::capture_context().await.map_err(|e| e.to_string())?;
+    // In a real implementation this would:
+    // 1. Query database for related notes
+    // 2. Generate canvas layout
+    // 3. Write to Obsidian Vault
     
-    // Save to database
-    db.save_context(&context).await.map_err(|e| e.to_string())?;
+    let obsidian_path = app_handle.path_resolver().app_config_dir()
+        .unwrap_or_else(|_| std::path::PathBuf::from("."))
+        .join("MindLoom")
+        .join("Canvases");
     
-    Ok(())
+    // Create a mock canvas for demonstration
+    let mut generator = obsidian::canvas::CanvasGenerator::new();
+    
+    // Mock nodes data - in reality this would come from database queries
+    let mock_nodes = vec![
+        obsidian::canvas::CanvasNode {
+            id: "node1".to_string(),
+            x: 0.0,
+            y: 0.0,
+            width: 200.0,
+            height: 150.0,
+            title: "Research Topic".to_string(),
+            content_preview: "Main research focus area".to_string(),
+            color: Some("blue".to_string()),
+        },
+        obsidian::canvas::CanvasNode {
+            id: "node2".to_string(),
+            x: 300.0,
+            y: 100.0,
+            width: 200.0,
+            height: 150.0,
+            title: "Methodology".to_string(),
+            content_preview: "Research approach and techniques".to_string(),
+            color: Some("green".to_string()),
+        },
+        obsidian::canvas::CanvasNode {
+            id: "node3".to_string(),
+            x: 600.0,
+            y: 200.0,
+            width: 200.0,
+            height: 150.0,
+            title: "Findings".to_string(),
+            content_preview: "Key research results and insights".to_string(),
+            color: Some("purple".to_string()),
+        },
+    ];
+    
+    let output_path = obsidian_path.join(format!("{}.canvas", topic.replace(" ", "_")));
+    
+    match generator.generate_obsidian_canvas(&topic, mock_nodes, &output_path) {
+        Ok(_) => Ok(()),
+        Err(e) => Err(format!("Failed to generate canvas: {}", e)),
+    }
+}
+
+// Automation Commands
+#[tauri::command]
+async fn propose_action(
+    app_handle: tauri::AppHandle,
+    context: String
+) -> Result<automation::ProposedAction, String> {
+    let engine = automation::AutomationEngine::new();
+    
+    match engine.propose_action(&app_handle, &context).await {
+        Ok(action) => Ok(action),
+        Err(e) => Err(format!("Failed to propose action: {}", e)),
+    }
+}
+
+// P2P Commands
+#[tauri::command]
+fn generate_pin() -> String {
+    p2p::P2PServer::generate_pin()
 }
 
 #[tauri::command]
-async fn stream_rag_query(
-    app_state: State<'_, AppState>,
-    query: String,
+async fn send_package(
+    app_handle: tauri::AppHandle,
+    host: &str,
+    port: u16,
+    pin: &str,
+    title: &str,
+    description: &str
 ) -> Result<(), String> {
-    let rag_engine = app_state.rag_engine.lock().await;
-    rag_engine.stream_rag_query(query, app_state.0.handle()).await.map_err(|e| e.to_string())?;
+    // In a real implementation, this would:
+    // 1. Create a package from the selected knowledge
+    // 2. Encrypt it with the PIN-derived key  
+    // 3. Send it to the target host
     
-    Ok(())
+    let client = p2p::P2PClient::new(host.to_string(), port, pin.to_string());
+    
+    // Mock data for demonstration
+    let mock_data = b"Sample knowledge package content".to_vec();
+    let package = p2p::Package::new(title, description, mock_data);
+    
+    match client.send_package(&package).await {
+        Ok(_) => Ok(()),
+        Err(e) => Err(format!("Failed to send package: {}", e)),
+    }
 }
 
 #[tauri::command]
-async fn synthesize_session(
-    app_state: State<'_, AppState>,
-) -> Result<(), String> {
-    let mut session_aggregator = app_state.session_aggregator.lock().await;
-    session_aggregator.synthesize_current_session().await.map_err(|e| e.to_string())?;
+async fn approve_and_execute_action(
+    app_handle: tauri::AppHandle,
+    action_id: String
+) -> Result<String, String> {
+    let engine = automation::AutomationEngine::new();
     
-    Ok(())
+    match engine.approve_and_execute_action(&app_handle, &action_id).await {
+        Ok(result) => Ok(result),
+        Err(e) => Err(format!("Failed to execute action: {}", e)),
+    }
+}
+
+// Dreaming Agent Commands
+#[tauri::command]
+async fn trigger_dreaming_agent(
+    app_handle: tauri::AppHandle
+) -> Result<(), String> {
+    match agent::dreamer::trigger_dreaming_agent(&app_handle).await {
+        Ok(_) => Ok(()),
+        Err(e) => Err(format!("Failed to trigger dreaming agent: {}", e)),
+    }
+}
+
+// Plugin Commands
+#[tauri::command]
+async fn list_plugins(
+    app_handle: tauri::AppHandle
+) -> Result<Vec<plugins::PluginInfo>, String> {
+    match plugins::list_plugins(&app_handle).await {
+        Ok(plugins) => Ok(plugins),
+        Err(e) => Err(format!("Failed to list plugins: {}", e)),
+    }
 }
 
 #[tauri::command]
-async fn get_current_session(
-    app_state: State<'_, AppState>,
-) -> Result<Option<i64>, String> {
-    let session_aggregator = app_state.session_aggregator.lock().await;
-    Ok(session_aggregator.get_current_session_id())
+async fn reload_plugins(
+    app_handle: tauri::AppHandle
+) -> Result<(), String> {
+    match plugins::reload_plugins(&app_handle).await {
+        Ok(_) => Ok(()),
+        Err(e) => Err(format!("Failed to reload plugins: {}", e)),
+    }
 }
 
 #[tauri::command]
-async fn check_ambient_context(
-    app_state: State<'_, AppState>,
-    content: String,
+async fn execute_plugin_action(
+    app_handle: tauri::AppHandle,
+    plugin_id: String,
+    payload: serde_json::Value
+) -> Result<serde_json::Value, String> {
+    match plugins::execute_plugin_action(&app_handle, &plugin_id, payload).await {
+        Ok(result) => Ok(result),
+        Err(e) => Err(format!("Failed to execute plugin action: {}", e)),
+    }
+}
+
+// Crypto Backup Commands
+#[tauri::command]
+async fn export_encrypted_backup(
+    app_handle: tauri::AppHandle,
+    password: String,
+    target_path: String
 ) -> Result<(), String> {
-    let ambient_engine = app_state.ambient_engine.lock().await;
-    ambient_engine.check_context(&content).await.map_err(|e| e.to_string())?;
-    
-    Ok(())
+    match crypto::backup::export_encrypted_backup(&app_handle, &password, &target_path).await {
+        Ok(_) => Ok(()),
+        Err(e) => Err(format!("Failed to export encrypted backup: {}", e)),
+    }
+}
+
+#[tauri::command]
+async fn restore_encrypted_backup(
+    app_handle: tauri::AppHandle,
+    password: String,
+    source_path: String
+) -> Result<(), String> {
+    match crypto::backup::restore_encrypted_backup(&app_handle, &password, &source_path).await {
+        Ok(_) => Ok(()),
+        Err(e) => Err(format!("Failed to restore encrypted backup: {}", e)),
+    }
+}
+
+// Ingestor Commands  
+#[tauri::command]
+async fn synthesize_document_moc(
+    app_handle: tauri::AppHandle,
+    file_path: String
+) -> Result<(), String> {
+    match ingestor::synthesize_document_moc(&app_handle, &file_path).await {
+        Ok(_) => Ok(()),
+        Err(e) => Err(format!("Failed to synthesize document MOC: {}", e)),
+    }
+}
+
+// Capture Commands
+#[tauri::command]
+async fn start_capture_loop(
+    app_handle: tauri::AppHandle
+) -> Result<(), String> {
+    match capture::start_capture_loop(&app_handle).await {
+        Ok(_) => Ok(()),
+        Err(e) => Err(format!("Failed to start capture loop: {}", e)),
+    }
+}
+
+#[tauri::command]
+async fn stop_capture_loop(
+    app_handle: tauri::AppHandle
+) -> Result<(), String> {
+    match capture::stop_capture_loop(&app_handle).await {
+        Ok(_) => Ok(()),
+        Err(e) => Err(format!("Failed to stop capture loop: {}", e)),
+    }
+}
+
+// Privacy Commands
+#[tauri::command]
+fn redact_text(
+    text: String,
+    exclude_apps: Vec<String>
+) -> Result<String, String> {
+    match privacy::redact_text(&text, &exclude_apps) {
+        Ok(redacted) => Ok(redacted),
+        Err(e) => Err(format!("Failed to redact text: {}", e)),
+    }
+}
+
+// Database Commands
+#[tauri::command]
+fn init_db(
+    app_handle: tauri::AppHandle
+) -> Result<(), String> {
+    match db::init_db(&app_handle) {
+        Ok(_) => Ok(()),
+        Err(e) => Err(format!("Failed to initialize database: {}", e)),
+    }
+}
+
+// LLM Commands
+#[tauri::command]
+async fn send_to_llm(
+    app_handle: tauri::AppHandle,
+    prompt: String
+) -> Result<String, String> {
+    match llm::send_to_llm(&app_handle, &prompt).await {
+        Ok(response) => Ok(response),
+        Err(e) => Err(format!("Failed to send to LLM: {}", e)),
+    }
+}
+
+// Obsidian Commands
+#[tauri::command]
+async fn write_daily_note(
+    app_handle: tauri::AppHandle,
+    content: String
+) -> Result<(), String> {
+    match obsidian::write_daily_note(&app_handle, &content).await {
+        Ok(_) => Ok(()),
+        Err(e) => Err(format!("Failed to write daily note: {}", e)),
+    }
+}
+
+#[tauri::command]
+async fn create_structured_note(
+    app_handle: tauri::AppHandle,
+    title: String,
+    content: String
+) -> Result<(), String> {
+    match obsidian::create_structured_note(&app_handle, &title, &content).await {
+        Ok(_) => Ok(()),
+        Err(e) => Err(format!("Failed to create structured note: {}", e)),
+    }
+}
+
+// Export all commands for use in main.rs
+pub fn export_commands() -> Vec<tauri::InvokeHandler> {
+    vec![
+        run_research_swarm,
+        generate_obsidian_canvas,
+        propose_action,
+        generate_pin,
+        send_package,
+        approve_and_execute_action,
+        trigger_dreaming_agent,
+        list_plugins,
+        reload_plugins,
+        execute_plugin_action,
+        export_encrypted_backup,
+        restore_encrypted_backup,
+        synthesize_document_moc,
+        start_capture_loop,
+        stop_capture_loop,
+        redact_text,
+        init_db,
+        send_to_llm,
+        write_daily_note,
+        create_structured_note,
+    ]
 }

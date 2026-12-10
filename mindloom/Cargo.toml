@@ -3,28 +3,55 @@ name = "mindloom"
 version = "0.1.0"
 edition = "2021"
 
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+name = "mindloom"
+path = "src-tauri/src/lib.rs"
+
+[[bin]]
+name = "mindloom"
+path = "src-tauri/src/main.rs"
+
 [dependencies]
-tauri = { version = "2.13" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-rusqlite = { version = "0.31" }
 tokio = { version = "1.0", features = ["full"] }
-reqwest = { version = "0.12", features = ["json"] }
-regex = "1.0"
-image = "0.24"
-chrono = "0.4"
+tauri = { version = "2.0.0-beta", features = [] }
+rusqlite = { version = "0.30", features = ["bundled", "chrono", "functions", "vtab", "csvtab"] }
+thiserror = "1.0"
+anyhow = "1.0"
+reqwest = { version = "0.12", features = ["json", "stream"] }
+uuid = { version = "1.8", features = ["v4", "serde"] }
+chacha20poly1305 = "0.10"
+argon2 = "0.5"
+axum = "0.7"
+notify = "6.1"
+
+[build-dependencies]
+tauri-build = { version = "2.0.0-beta", features = [] }
 
 [features]
+# This feature is used for the Tauri frontend build
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
 
-[profile.release]
-panic = "abort"
-strip = true
-codegen-units = 1
-lto = true
-opt-level = "z"
+[dependencies.tauri-plugin-dialog]
+version = "2.0.0-beta"
 
-[[test]]
-name = "integration_test"
-path = "src-tauri/tests/integration_test.rs"
+[dependencies.tauri-plugin-fs]
+version = "2.0.0-beta"
+
+[dependencies.rand]
+version = "0.8"
+
+[dependencies.base64]
+version = "0.21"
+
+[dependencies.uuid]
+version = "1.8"
+features = ["v4", "serde"]
+
+[dependencies.chrono]
+version = "0.4"
+features = ["serde"]

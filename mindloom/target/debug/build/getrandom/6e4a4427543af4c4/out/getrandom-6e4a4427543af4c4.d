@@ -1,0 +1,10 @@
+C:\Users\edgie\Desktop\EEE\MindLoom\mindloom\target\debug\build\getrandom/6e4a4427543af4c4\out\getrandom-6e4a4427543af4c4.d: C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.4.4\src\lib.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.4.4\src\backends.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.4.4\src\error.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.4.4\src\util.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.4.4\src\../README.md C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.4.4\src\backends\windows.rs
+
+C:\Users\edgie\Desktop\EEE\MindLoom\mindloom\target\debug\build\getrandom/6e4a4427543af4c4\out\libgetrandom-6e4a4427543af4c4.rmeta: C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.4.4\src\lib.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.4.4\src\backends.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.4.4\src\error.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.4.4\src\util.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.4.4\src\../README.md C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.4.4\src\backends\windows.rs
+
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.4.4\src\lib.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.4.4\src\backends.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.4.4\src\error.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.4.4\src\util.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.4.4\src\../README.md:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.4.4\src\backends\windows.rs:

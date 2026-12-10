@@ -1,0 +1,10 @@
+C:\Users\edgie\Desktop\EEE\MindLoom\mindloom\target\debug\build\tauri-runtime/1ad726e8a0bf5620\out\tauri_runtime-1ad726e8a0bf5620.d: C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\lib.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\dpi.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\monitor.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\webview.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\webview_permissions.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\window.rs
+
+C:\Users\edgie\Desktop\EEE\MindLoom\mindloom\target\debug\build\tauri-runtime/1ad726e8a0bf5620\out\libtauri_runtime-1ad726e8a0bf5620.rmeta: C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\lib.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\dpi.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\monitor.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\webview.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\webview_permissions.rs C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\window.rs
+
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\lib.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\dpi.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\monitor.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\webview.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\webview_permissions.rs:
+C:\Users\edgie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\window.rs:
