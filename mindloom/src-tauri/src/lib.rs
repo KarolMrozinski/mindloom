@@ -11,6 +11,7 @@ mod session;
 mod rag;
 mod ambient;
 mod audio;
+mod bridge;
 
 use std::sync::Arc;
 use tauri::{Manager, State};
@@ -24,6 +25,7 @@ pub struct AppState {
     pub session_aggregator: Arc<Mutex<session::SessionAggregator>>,
     pub rag_engine: Arc<Mutex<rag::RagEngine>>,
     pub ambient_engine: Arc<Mutex<ambient::AmbientEngine>>,
+    pub bridge_state: Arc<Mutex<bridge::BridgeState>>,
 }
 
 #[cfg_attr(mobile, mobile_entry_point)]
@@ -48,6 +50,21 @@ pub fn run() {
             // Initialize ambient engine  
             let ambient_engine = ambient::AmbientEngine::new();
             
+            // Initialize Obsidian manager
+            let obsidian_manager = obsidian::ObsidianManager::new("/path/to/vault".to_string());
+            
+            // Get API token from config or generate one
+            let api_token = "mindloom-api-token-12345".to_string(); // In production this would come from config.rs
+            
+            // Initialize bridge state
+            let bridge_state = bridge::BridgeState::new(
+                db.clone(),
+                privacy_engine.clone(), 
+                llm_client.clone(),
+                obsidian_manager,
+                api_token
+            );
+            
             // Store in app state
             let app_state = AppState {
                 db: Arc::new(Mutex::new(db)),
@@ -56,14 +73,17 @@ pub fn run() {
                 session_aggregator: Arc::new(Mutex::new(session_aggregator)),
                 rag_engine: Arc::new(Mutex::new(rag_engine)),
                 ambient_engine: Arc::new(Mutex::new(ambient_engine)),
+                bridge_state: Arc::new(Mutex::new(bridge_state)),
             };
             
             app.manage(app_state);
             
-            // Start background tasks
+            // Start background tasks including bridge server
             let handle = app.handle();
+            let bridge_state_clone = app_state.bridge_state.clone();
+            
             tokio::spawn(async move {
-                start_background_tasks(handle).await;
+                start_background_tasks(handle, bridge_state_clone).await;
             });
             
             Ok(())
@@ -99,7 +119,7 @@ pub fn run() {
 }
 
 // Background task that runs continuously in the background
-async fn start_background_tasks(handle: tauri::AppHandle) {
+async fn start_background_tasks(handle: tauri::AppHandle, bridge_state: Arc<Mutex<bridge::BridgeState>>) {
     loop {
         // Capture context every 5 seconds  
         if let Some(window) = handle.get_window("main") {

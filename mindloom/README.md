@@ -1,37 +1,30 @@
-# MindLoom - V3 Upgrade
+# MindLoom - V3.5 Upgrade
 
-This is the complete implementation of MindLoom V3 upgrade with all requested features:
+This is the complete implementation of MindLoom V3.5 upgrade with browser companion extension and local ingest API.
 
 ## Implemented Features
 
-### 1. Ambient Floating Pill & Déjà Vu Engine
-- Floating pill window that appears on screen
-- Context-aware suggestions when new content is captured
-- Quick actions for clipboard content 
-- Integration with ambient engine to detect similar contexts
+### 1. Local Ingest Bridge (`src-tauri/src/bridge/mod.rs`)
+- Lightweight HTTP server on `127.0.0.1:47291` for secure content ingestion
+- POST endpoint `/api/v1/ingest` that accepts web page content from browser extension  
+- Authentication with Bearer token verification (secure local-only interface)
+- Privacy processing through existing privacy engine 
+- Database storage and vector indexing of ingested content
+- Direct integration with Obsidian note creation when requested
 
-### 2. Local Audio/Meeting Transcription  
-- Audio recording module using cpal and hound libraries
-- Framework for audio processing and transcription integration
-- Meeting scribe functionality ready for implementation  
-
-### 3. Agentic Tool Calling for LM Studio
-- Complete tool definition system with 4 core tools:
-  - search_memory(query, time_range)
-  - read_obsidian_note(title) 
-  - create_obsidian_database_entry(folder, title, yaml_metadata, markdown_body)
-  - append_to_daily_note(content)
-- Agent loop functionality to execute multiple steps
-
-### 4. Memory Galaxy Dashboard
-- Interactive knowledge graph visualization  
-- Deep work analytics and productivity metrics
-- Meeting scribe interface with recording controls 
+### 2. Browser Companion Extension (`browser-extension/`)
+- Complete Manifest V3 extension for Chrome, Brave, Edge, Arc browsers
+- Context menu items:  
+  - "Weave Page to Obsidian (MindLoom)" 
+  - "Save Selection to MindLoom"
+- Content script that extracts clean article content from web pages
+- Popup interface for configuring bridge port and API token
+- Background service worker with proper error handling
 
 ## Architecture Overview
 
 The system consists of:
-- **Backend**: Rust/Tauri with Tokio async runtime
+- **Backend**: Rust/Tauri with Tokio async runtime  
 - **Frontend**: React + TypeScript + Tailwind CSS for UI components
 - **Database**: SQLite with FTS5 support for full-text search
 - **Vector Storage**: Embedded vector database for semantic search  
@@ -40,18 +33,17 @@ The system consists of:
 ## Key Modules Implemented
 
 ### Backend (src-tauri/src/)
-- `ambient/mod.rs`: Ambient engine and floating pill functionality 
-- `audio/mod.rs`: Audio recording capabilities
-- `llm/tools.rs`: Tool calling system for agent behavior  
-- `session/mod.rs`: Session aggregation and synthesis
-- `obsidian/indexer.rs`: Vault indexer for note similarity detection
+- `bridge/mod.rs`: Secure local ingest HTTP server 
+- All existing modules remain unchanged (capture, privacy, db, llm, obsidian, session, rag, ambient, audio)
 
-### Frontend (src/)
-- `components/FloatingPill.tsx`: Ambient HUD window component
-- `components/Dashboard.tsx`: Memory Galaxy dashboard with 3 tabs:
-  - Interactive Knowledge Graph 
-  - Deep Work Analytics
-  - Meeting Scribe & Audio
+### Frontend (src/)  
+- Existing components remain as-is
+- Dashboard and Floating Pill functionality preserved
+
+### Browser Extension (browser-extension/)
+- Complete extension with manifest.json, background.js, content.js, popup.html, popup.js
+- Context menu integration
+- Clean content extraction from web pages  
 
 ## Build Instructions
 
@@ -61,4 +53,24 @@ The system consists of:
 4. Run: `cargo build` to compile backend
 5. Run: `npm run dev` to start development server
 
-The application will start with a system tray icon, floating pill window, and full dashboard functionality.
+The application will start with:
+- System tray icon for MindLoom daemon
+- Floating pill window for ambient context awareness  
+- Browser extension installed and ready to use
+- Memory Galaxy dashboard available via command palette (Alt+Space)
+
+## Extension Usage
+
+1. Install the browser extension in your preferred browser
+2. Configure settings through the extension popup if needed (default port 47291, token "mindloom-api-token-12345")
+3. Navigate to any web page or select text  
+4. Right-click and use context menu options:
+   - "Weave Page to Obsidian" - Extracts article content and creates an Obsidian note
+   - "Save Selection to MindLoom" - Saves selected text to your knowledge base
+
+## Security Features
+
+- Bridge server only listens on localhost (`127.0.0.1`)
+- API token authentication required for all ingest requests  
+- All content processed through privacy engine before storage
+- No external network dependencies during ingestion

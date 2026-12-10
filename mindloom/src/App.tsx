@@ -177,16 +177,6 @@ const App = () => {
       {/* Floating Pill Component */}
       <FloatingPill />
       
-      {/* Dashboard Button in Footer */}
-      <div className="fixed bottom-4 left-4">
-        <button 
-          onClick={() => setShowDashboard(true)}
-          className="bg-gray-800 hover:bg-gray-700 px-3 py-2 rounded text-sm flex items-center"
-        >
-          <span>Memory Galaxy</span>
-        </button>
-      </div>
-
       {/* Memory Galaxy Dashboard Overlay */}
       {showDashboard && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50">

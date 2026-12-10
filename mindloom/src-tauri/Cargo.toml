@@ -1,31 +1,37 @@
 [package]
 name = "mindloom"
 version = "0.1.0"
-description = "MindLoom - Local-First Context OS & Obsidian Knowledge Engine" 
+description = "A local-first knowledge engine"
+authors = ["MindLoom Team"]
+license = ""
+repository = ""
 edition = "2021"
+rust-version = "1.70"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
-[build-dependency]
-tauri-build = { version = "2.0", features = [] }
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2.0", features = ["shell-open"] }
+tauri = { version = "2", features = [ "system-tray"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-tokio = { version = "1.0", features = ["full"] }
-rusqlite = { version = "0.31", features = ["bundled", "fts5"] }
-reqwest = { version = "0.12", features = ["json"] }
+tokio = { version = "1", features = ["full"] }
+rusqlite = { version = "0.32", features = ["bundled"] }  # Removed fts5 which isn't a feature
 chrono = { version = "0.4", features = ["serde"] }
+reqwest = { version = "0.12", features = ["json"] }
+tokio-stream = "0.1"
+tower-http = { version = "0.6", features = ["cors"] }
+axum = "0.7"
+
+# For privacy and redaction
+regex = "1.10"
 lazy_static = "1.4"
-cpal = "0.15"
-hound = "3.5" 
-notify = "7.0"
 
 [features]
-# this feature is used by `tauri-build`, to determine when to use the `shell-open` feature
 default = [ "custom-protocol" ]
 custom-protocol = [ "tauri/custom-protocol" ]
 
-[target."cfg(not(any(target_os = \"android\", target_os = \"ios\")))".dependencies]
-tauri-plugin-single-instance = "2.0"
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+# Add any desktop-only dependencies here
