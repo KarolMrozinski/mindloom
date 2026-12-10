@@ -27,6 +27,23 @@ const Dashboard = () => {
     { id: 2, title: "Team Sync", date: "2026-12-08", duration: "45m" },
   ];
 
+  const mockPlugins = [
+    { id: 'plugin-1', name: 'PDF Ingestor', version: '1.0.0', permissions: ['read_context', 'write_obsidian'] },
+    { id: 'plugin-2', name: 'Code Analyzer', version: '2.1.3', permissions: ['read_context'] },
+  ];
+
+  const mockBackupInfo = {
+    lastBackup: '2026-12-09',
+    backupSize: '45MB'
+  };
+
+  const mockDreamingAgentStatus = {
+    lastRun: '2026-12-09 08:00',
+    nextRun: '2026-12-10 08:00',
+    activeSessions: 3,
+    newNotes: 5
+  };
+
   return (
     <div className="min-h-screen bg-gray-900 text-white p-6">
       <div className="max-w-7xl mx-auto">
@@ -37,7 +54,8 @@ const Dashboard = () => {
           {[
             { id: 'knowledge-graph', label: 'Interactive Knowledge Graph' },
             { id: 'analytics', label: 'Deep Work Analytics' },
-            { id: 'meetings', label: 'Meeting Scribe & Audio' }
+            { id: 'meetings', label: 'Meeting Scribe & Audio' },
+            { id: 'system', label: 'System & Agents' }
           ].map((tab) => (
             <button
               key={tab.id}
@@ -164,6 +182,139 @@ const Dashboard = () => {
                     <span className="w-2 h-2 bg-white rounded-full mr-2"></span>
                     Record
                   </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'system' && (
+            <div>
+              <h2 className="text-xl font-semibold mb-4">System & Agents</h2>
+              
+              {/* Nightly Dreaming Agent */}
+              <div className="bg-gray-700/50 rounded-lg p-6 mb-8">
+                <h3 className="font-medium text-lg mb-4 flex items-center">
+                  <span className="w-3 h-3 bg-purple-500 rounded-full mr-2"></span>
+                  Nightly Dreaming Agent
+                </h3>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <p className="text-gray-400 mb-4">Status</p>
+                    <div className="space-y-3">
+                      <div className="flex justify-between">
+                        <span>Last run:</span> 
+                        <span>{mockDreamingAgentStatus.lastRun}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Next run:</span>
+                        <span>{mockDreamingAgentStatus.nextRun}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Active sessions:</span>
+                        <span>{mockDreamingAgentStatus.activeSessions}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>New notes generated:</span>
+                        <span>{mockDreamingAgentStatus.newNotes}</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="bg-gray-800/50 p-4 rounded-lg flex items-center">
+                    <button 
+                      onClick={() => console.log('Triggering dreaming agent')}
+                      className="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-md text-sm"
+                    >
+                      Run Memory Consolidation Now
+                    </button>
+                  </div>
+                </div>
+              </div>
+              
+              {/* WASM Plugins */}
+              <div className="bg-gray-700/50 rounded-lg p-6 mb-8">
+                <h3 className="font-medium text-lg mb-4 flex items-center">
+                  <span className="w-3 h-3 bg-blue-500 rounded-full mr-2"></span>
+                  WASM Plugins
+                </h3>
+                
+                <div className="space-y-4">
+                  {mockPlugins.map((plugin) => (
+                    <div key={plugin.id} className="bg-gray-800/50 p-4 rounded-lg">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <h4 className="font-medium">{plugin.name}</h4>
+                          <p className="text-sm text-gray-400">v{plugin.version}</p>
+                        </div>
+                        <button 
+                          onClick={() => console.log(`Reloading ${plugin.name}`)}
+                          className="bg-blue-600 hover:bg-blue-700 px-3 py-1 rounded-md text-xs"
+                        >
+                          Reload
+                        </button>
+                      </div>
+                      
+                      <div className="mt-3">
+                        <p className="text-sm text-gray-400 mb-2">Permissions:</p>
+                        <div className="flex flex-wrap gap-2">
+                          {plugin.permissions.map((permission, index) => (
+                            <span key={index} className="bg-gray-700 px-2 py-1 rounded-md text-xs">
+                              {permission}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              
+              {/* Encrypted E2E Backup */}
+              <div className="bg-gray-700/50 rounded-lg p-6">
+                <h3 className="font-medium text-lg mb-4 flex items-center">
+                  <span className="w-3 h-3 bg-green-500 rounded-full mr-2"></span>
+                  Encrypted E2E Backup
+                </h3>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <p className="text-gray-400 mb-4">Last backup details</p>
+                    <div className="space-y-3">
+                      <div className="flex justify-between">
+                        <span>Date:</span> 
+                        <span>{mockBackupInfo.lastBackup}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Size:</span>
+                        <span>{mockBackupInfo.backupSize}</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-gray-800/50 p-4 rounded-lg">
+                      <h4 className="font-medium mb-2">Export Backup</h4>
+                      <p className="text-sm text-gray-400 mb-3">Create a secure encrypted backup of your data</p>
+                      <button 
+                        onClick={() => console.log('Creating encrypted backup')}
+                        className="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-md text-sm"
+                      >
+                        Export Backup
+                      </button>
+                    </div>
+                    
+                    <div className="bg-gray-800/50 p-4 rounded-lg">
+                      <h4 className="font-medium mb-2">Restore Backup</h4>
+                      <p className="text-sm text-gray-400 mb-3">Import a previously created backup</p>
+                      <button 
+                        onClick={() => console.log('Restoring encrypted backup')}
+                        className="bg-yellow-600 hover:bg-yellow-700 px-4 py-2 rounded-md text-sm"
+                      >
+                        Restore Backup
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
