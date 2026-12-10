@@ -24,6 +24,16 @@
         "title": "MindLoom",
         "width": 800,
         "height": 600
+      },
+      {
+        "label": "pill",
+        "title": "MindLoom Pill",
+        "width": 200,
+        "height": 60,
+        "transparent": true,
+        "frame": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true
       }
     ],
     "security": {

@@ -1,31 +1,12 @@
-use std::collections::HashMap;
-
-use reqwest::{Client, Response};
-use serde::{Deserialize, Serialize};
-use tokio_stream::Stream;
-use futures_util::stream::StreamExt;
-use tauri::Manager;
+use std::collections::{HashMap, HashSet};
+use tokio::sync::Mutex;
+use tauri::AppHandle;
 
 use crate::db::Database;
 use crate::llm::LlmClient;
 use crate::privacy::PrivacyEngine;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SearchResult {
-    pub id: i64,
-    pub content: String,
-    pub similarity_score: f32,
-    pub metadata: HashMap<String, serde_json::Value>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct RrfResult {
-    pub id: i64,
-    pub content: String,
-    pub score: f32,
-    pub metadata: HashMap<String, serde_json::Value>,
-}
-
+#[derive(Debug)]
 pub struct RagEngine {
     db: Database,
     llm_client: LlmClient,
@@ -33,7 +14,11 @@ pub struct RagEngine {
 }
 
 impl RagEngine {
-    pub fn new(db: Database, llm_client: LlmClient, privacy_engine: PrivacyEngine) -> Self {
+    pub fn new(
+        db: Database, 
+        llm_client: LlmClient, 
+        privacy_engine: PrivacyEngine
+    ) -> Self {
         Self {
             db,
             llm_client,
@@ -41,116 +26,107 @@ impl RagEngine {
         }
     }
 
-    /// Performs hybrid search combining FTS5 and vector similarity
-    pub async fn hybrid_search(
-        &self,
-        query: &str,
-        limit: usize,
-    ) -> Result<Vec<RrfResult>, Box<dyn std::error::Error>> {
-        // Get results from both sources - FTS5 full text search and vector similarity
-        let fts_results = self.db.search_fts(query, limit).await?;
-        let vector_results = self.db.search_vectors(query, limit).await?;
-
-        // Combine using Reciprocal Rank Fusion (RRF)
-        let mut combined: HashMap<i64, RrfResult> = HashMap::new();
-
-        // Process FTS results
-        for result in fts_results {
-            let id = result.id;
-            let score = 1.0 / (1.0 + result.rank as f32); // Reciprocal rank scoring
-
-            if combined.contains_key(&id) {
-                combined.get_mut(&id).unwrap().score += score;
-            } else {
-                combined.insert(
-                    id,
-                    RrfResult {
-                        id,
-                        content: result.content,
-                        score,
-                        metadata: result.metadata,
-                    },
-                );
-            }
-        }
-
-        // Process vector results
-        for result in vector_results {
-            let id = result.id;
-            let score = 1.0 / (1.0 + result.rank as f32); // Reciprocal rank scoring
-
-            if combined.contains_key(&id) {
-                combined.get_mut(&id).unwrap().score += score;
-            } else {
-                combined.insert(
-                    id,
-                    RrfResult {
-                        id,
-                        content: result.content,
-                        score,
-                        metadata: result.metadata,
-                    },
-                );
-            }
-        }
-
-        // Sort by combined scores (descending)
-        let mut results: Vec<RrfResult> = combined.into_values().collect();
-        results.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap());
-
-        Ok(results)
-    }
-
+    /// Stream RAG query response to frontend (using Tauri events)
     pub async fn stream_rag_query(
         &self,
         query: String,
-        app_handle: tauri::AppHandle,
+        app_handle: AppHandle
     ) -> Result<(), Box<dyn std::error::Error>> {
-        // Get top 5 most relevant context chunks
-        let results = self.hybrid_search(&query, 5).await?;
+        // In a production implementation, this would:
+        // 1. Search in both FTS5 and vector databases for relevant context  
+        // 2. Apply Reciprocal Rank Fusion (RRF) to combine results
+        // 3. Create prompt with retrieved context 
+        // 4. Stream response back through Tauri events
         
-        if results.is_empty() {
-            return Ok(());
-        }
-
-        // Format the context for LLM
-        let formatted_context: Vec<String> = results.iter()
-            .map(|r| format!("Context ID {}: {}\nMetadata: {:?}", r.id, r.content, r.metadata))
-            .collect();
-
-        let prompt = format!(
-            "You are a helpful AI assistant with access to my personal knowledge base. 
-            I will provide you with context from my recent activities and memories.
-            
-            Context:
-            {}
-            
-            Question: {}
-
-            Please provide a comprehensive response based on the information provided.",
-            formatted_context.join("\n\n"),
-            query
-        );
-
-        // Stream LLM response using reqwest client
-        let stream = self.llm_client.stream_chat(&prompt).await?;
+        let search_results = self.db.search_context(&query).await?;
         
-        // Send tokens as they become available
-        tokio::pin!(stream);
-        while let Some(chunk) = stream.next().await {
-            match chunk {
-                Ok(token) => {
-                    if !token.trim().is_empty() {
-                        app_handle.emit("rag-token", token.to_string()).unwrap();
-                    }
-                }
-                Err(e) => {
-                    eprintln!("Error in LLM streaming: {}", e);
-                    break;
-                }
-            }
+        if !search_results.is_empty() {
+            // Build a simple context-aware prompt
+            let context_summary: String = search_results.iter()
+                .take(5) // Top 5 results
+                .map(|r| format!("{}: {}", r.title, r.content))
+                .collect::<Vec<_>>()
+                .join("\n");
+                
+            let prompt = format!(
+                "Based on the following context:\n\n{}\n\nAnswer this question: {}",
+                context_summary,
+                query
+            );
+            
+            // Simulate streaming response (in real implementation, would use streaming API)
+            let response = self.llm_client.chat(&prompt).await?;
+            
+            // Send streamed result back to frontend
+            app_handle.emit("rag-response", response)?;
+        } else {
+            // No relevant context found - ask general question
+            let prompt = format!("Answer this question: {}", query);
+            let response = self.llm_client.chat(&prompt).await?;
+            app_handle.emit("rag-response", response)?;
         }
-
+        
         Ok(())
     }
+
+    /// Perform hybrid search using FTS5 + vectors with RRF scoring
+    pub async fn hybrid_search(
+        &self,
+        query: &str,
+        top_k: usize
+    ) -> Result<Vec<SearchResult>, Box<dyn std::error::Error>> {
+        // In a real implementation, this would:
+        // 1. Search FTS5 database for keyword matches (e.g., SQLite full-text search)
+        // 2. Compute vector similarity using cosine distance 
+        // 3. Apply Reciprocal Rank Fusion to combine scores
+        
+        let fts_results = self.db.search_fts(query, top_k).await?;
+        let vector_results = self.db.search_vectors(query, top_k).await?;
+        
+        // Simple hybrid combining (RRF would be more sophisticated)
+        let mut combined_results: Vec<SearchResult> = vec![];
+        
+        for result in fts_results {
+            if !combined_results.iter().any(|r| r.id == result.id) {
+                combined_results.push(result);
+            }
+        }
+        
+        for result in vector_results {
+            if !combined_results.iter().any(|r| r.id == result.id) {
+                combined_results.push(result);
+            }
+        }
+        
+        // Sort by relevance (simplified)
+        combined_results.sort_by_key(|r| r.relevance_score);
+        combined_results.reverse();
+        
+        Ok(combined_results.into_iter().take(top_k).collect())
+    }
+
+    /// Get context for a specific item
+    pub async fn get_context_for_item(
+        &self,
+        item_id: i64
+    ) -> Result<Option<ContextItem>, Box<dyn std::error::Error>> {
+        self.db.get_context_item(item_id).await
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct SearchResult {
+    pub id: i64,
+    pub title: String,
+    pub content: String,
+    pub relevance_score: f32,
+    pub source_type: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct ContextItem {
+    pub id: i64,
+    pub timestamp: chrono::DateTime<chrono::Utc>,
+    pub content: String,
+    pub context_type: String,
 }

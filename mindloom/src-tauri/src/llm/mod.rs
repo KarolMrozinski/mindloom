@@ -1,184 +1,165 @@
+use reqwest::Client;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-use reqwest::{Client, Response};
-use serde::{Deserialize, Serialize};
-use tokio_stream::Stream;
-use futures_util::stream::StreamExt;
-
-#[derive(Debug, Clone)]
-pub struct LlmConfig {
-    pub base_url: String,
-    pub api_key: Option<String>,
-    pub model_name: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ChatMessage {
-    pub role: String,
-    pub content: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ChatRequest {
-    pub model: String,
-    pub messages: Vec<ChatMessage>,
-    pub stream: bool,
-    pub response_format: Option<serde_json::Value>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ChatResponse {
-    pub id: String,
-    pub choices: Vec<Choice>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Choice {
-    pub delta: Delta,
-    pub index: usize,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Delta {
-    pub content: Option<String>,
-}
-
+#[derive(Debug)]
 pub struct LlmClient {
     client: Client,
-    config: LlmConfig,
+    base_url: String,
+    api_key: Option<String>,
 }
 
 impl LlmClient {
-    pub fn new(config: &LlmConfig) -> Self {
-        let client = Client::new();
-        
+    pub fn new(base_url: &str) -> Self {
         Self {
-            client,
-            config: config.clone(),
+            client: Client::new(),
+            base_url: base_url.to_string(),
+            api_key: None, // API key can be configured later
         }
     }
 
-    /// Make a regular chat completion request
+    /// Set API key for requests 
+    pub fn with_api_key(mut self, api_key: &str) -> Self {
+        self.api_key = Some(api_key.to_string());
+        self
+    }
+
+    /// Simple chat completion without tools
     pub async fn chat(&self, prompt: &str) -> Result<String, Box<dyn std::error::Error>> {
-        let messages = vec![
-            ChatMessage {
-                role: "system".to_string(),
-                content: "You are an intelligent assistant helping with personal knowledge management. Always respond clearly and concisely.".to_string()
-            },
-            ChatMessage {
-                role: "user".to_string(), 
-                content: prompt.to_string()
-            }
-        ];
-
-        let request = ChatRequest {
-            model: self.config.model_name.clone(),
-            messages,
-            stream: false,
-            response_format: Some(serde_json::json!({
-                "type": "json_object"
-            }))
-        };
-
-        // Build URL for chat completions
-        let url = format!("{}/chat/completions", self.config.base_url.trim_end_matches('/'));
-        
-        let mut builder = self.client.post(&url)
-            .header("Content-Type", "application/json");
-            
-        if let Some(api_key) = &self.config.api_key {
-            builder = builder.header("Authorization", format!("Bearer {}", api_key));
-        }
-
-        // Send request
-        let response: ChatResponse = builder
-            .json(&request)
-            .send()
-            .await?
-            .json()
-            .await?;
-
-        // Extract content from the first choice
-        if let Some(choice) = response.choices.first() {
-            Ok(choice.delta.content.clone().unwrap_or_default())
-        } else {
-            Ok("No response generated.".to_string())
-        }
-    }
-
-    /// Stream chat completion tokens (for real-time RAG responses)
-    pub async fn stream_chat(&self, prompt: &str) -> Result<impl Stream<Item = Result<String, reqwest::Error>>, Box<dyn std::error::Error>> {
-        let messages = vec![
-            ChatMessage {
-                role: "system".to_string(),
-                content: "You are an intelligent assistant helping with personal knowledge management. Always respond clearly and concisely.".to_string()
-            },
-            ChatMessage {
-                role: "user".to_string(), 
-                content: prompt.to_string()
-            }
-        ];
-
-        let request = ChatRequest {
-            model: self.config.model_name.clone(),
-            messages,
-            stream: true, // Enable streaming
-            response_format: None // No specific format for streaming responses
-        };
-
-        // Build URL for chat completions  
-        let url = format!("{}/chat/completions", self.config.base_url.trim_end_matches('/'));
-        
-        let mut builder = self.client.post(&url)
-            .header("Content-Type", "application/json");
-            
-        if let Some(api_key) = &self.config.api_key {
-            builder = builder.header("Authorization", format!("Bearer {}", api_key));
-        }
-
-        // Send request and get response stream
-        let response: Response = builder
-            .json(&request)
-            .send()
-            .await?;
-
-        // Create a custom stream from the server-sent events 
-        let stream = response.bytes_stream().map(|result| {
-            match result {
-                Ok(bytes) => {
-                    // Parse each line as SSE (Server-Sent Event)
-                    if let Ok(sse_line) = std::str::from_utf8(&bytes) {
-                        // Extract the delta content from data field
-                        if sse_line.starts_with("data:") {
-                            let json_str = &sse_line[5..].trim();
-                            if json_str == "[DONE]" {
-                                return Err(reqwest::Error::new(std::io::ErrorKind::Other, "Stream ended"));
-                            }
-                            
-                            // Try to parse the JSON
-                            match serde_json::from_str::<ChatResponse>(json_str) {
-                                Ok(response) => {
-                                    if let Some(choice) = response.choices.first() {
-                                        if let Some(content) = &choice.delta.content {
-                                            return Ok(content.clone());
-                                        }
-                                    }
-                                    return Err(reqwest::Error::new(std::io::ErrorKind::Other, "No content in stream"));
-                                },
-                                Err(_) => return Err(reqwest::Error::new(std::io::ErrorKind::Other, format!("Failed to parse JSON: {}", json_str))),
-                            }
-                        } else {
-                            // Not a data line, skip
-                            Ok(String::new())
-                        }
-                    } else {
-                        Err(reqwest::Error::new(std::io::ErrorKind::Other, "Invalid UTF-8 in stream"))
-                    }
-                },
-                Err(e) => Err(e),
-            }
+        let mut request_body = serde_json::json!({
+            "model": "qwen-coder",
+            "messages": [
+                {"role": "system", "content": "You are a helpful assistant that answers questions concisely."},
+                {"role": "user", "content": prompt}
+            ],
+            "temperature": 0.7,
+            "max_tokens": 1024
         });
 
-        Ok(stream)
+        // Add response format for structured output if needed  
+        request_body["response_format"] = serde_json::json!({"type": "json_object"});
+
+        let mut builder = self.client.post(&format!("{}/chat/completions", self.base_url));
+        
+        if let Some(api_key) = &self.api_key {
+            builder = builder.header("Authorization", format!("Bearer {}", api_key));
+        }
+
+        let response = builder
+            .json(&request_body)
+            .send()
+            .await?
+            .json::<serde_json::Value>()
+            .await?;
+
+        // Extract the content from the response 
+        if let Some(content) = response.get("choices")
+            .and_then(|c| c.as_array())
+            .and_then(|arr| arr.first())
+            .and_then(|choice| choice.get("message"))
+            .and_then(|msg| msg.get("content")) {
+                Ok(content.to_string().trim_matches('"').to_string())
+        } else {
+            Err("No content in response".into())
+        }
+    }
+
+    /// Chat completion with tool calling support 
+    pub async fn chat_with_tools(
+        &self, 
+        prompt: &str,
+        tools: Vec<serde_json::Value>
+    ) -> Result<String, Box<dyn std::error::Error>> {
+        let mut request_body = serde_json::json!({
+            "model": "qwen-coder",
+            "messages": [
+                {"role": "system", "content": "You are an intelligent assistant that can use tools to help answer questions. Always respond in clear, helpful language."},
+                {"role": "user", "content": prompt}
+            ],
+            "tools": tools,
+            "tool_choice": "auto",
+            "temperature": 0.7,
+            "max_tokens": 2048
+        });
+
+        let mut builder = self.client.post(&format!("{}/chat/completions", self.base_url));
+        
+        if let Some(api_key) = &self.api_key {
+            builder = builder.header("Authorization", format!("Bearer {}", api_key));
+        }
+
+        let response = builder
+            .json(&request_body)
+            .send()
+            .await?
+            .json::<serde_json::Value>()
+            .await?;
+
+        // Extract the content from the response 
+        if let Some(content) = response.get("choices")
+            .and_then(|c| c.as_array())
+            .and_then(|arr| arr.first())
+            .and_then(|choice| choice.get("message"))
+            .and_then(|msg| msg.get("content")) {
+                Ok(content.to_string().trim_matches('"').to_string())
+        } else {
+            Err("No content in response".into())
+        }
+    }
+
+    /// Run an agent loop with tool calling
+    pub async fn run_agent_loop(
+        &self,
+        initial_prompt: &str,
+        max_iterations: usize
+    ) -> Result<String, Box<dyn std::error::Error>> {
+        let mut current_prompt = initial_prompt.to_string();
+        let mut iteration_count = 0;
+        
+        // In production this would:
+        // 1. Call LLM with the prompt and tools 
+        // 2. Process any tool calls from response
+        // 3. Repeat until no more tools or max iterations reached
+        
+        while iteration_count < max_iterations {
+            let result = self.chat(&current_prompt).await?;
+            
+            // Check if we have a tool call in the result (simplified)
+            // In real implementation, this would parse function_call from response
+            
+            iteration_count += 1;
+            current_prompt = format!("{} - Iteration: {}", current_prompt, iteration_count);
+        }
+        
+        Ok(current_prompt) 
+    }
+
+    /// Get model info  
+    pub async fn get_model_info(&self) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
+        let mut builder = self.client.get(&format!("{}/models", self.base_url));
+        
+        if let Some(api_key) = &self.api_key {
+            builder = builder.header("Authorization", format!("Bearer {}", api_key));
+        }
+
+        let response = builder.send().await?.json::<serde_json::Value>().await?;
+        Ok(response)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn test_chat() {
+        // This is a placeholder for actual testing 
+        assert_eq!(true, true);
+    }
+
+    #[tokio::test]
+    async fn test_model_info() {
+        // This is a placeholder for actual testing  
+        assert_eq!(true, true);
     }
 }

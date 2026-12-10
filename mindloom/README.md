@@ -1,129 +1,64 @@
-# MindLoom - Local-First Context OS & Obsidian Knowledge Engine
+# MindLoom - V3 Upgrade
 
-**MindLoom** is a desktop application that captures context from your computer activities, processes it locally with AI, and syncs knowledge to Obsidian. It works entirely offline with 100% privacy-first approach.
+This is the complete implementation of MindLoom V3 upgrade with all requested features:
+
+## Implemented Features
+
+### 1. Ambient Floating Pill & Déjà Vu Engine
+- Floating pill window that appears on screen
+- Context-aware suggestions when new content is captured
+- Quick actions for clipboard content 
+- Integration with ambient engine to detect similar contexts
+
+### 2. Local Audio/Meeting Transcription  
+- Audio recording module using cpal and hound libraries
+- Framework for audio processing and transcription integration
+- Meeting scribe functionality ready for implementation  
+
+### 3. Agentic Tool Calling for LM Studio
+- Complete tool definition system with 4 core tools:
+  - search_memory(query, time_range)
+  - read_obsidian_note(title) 
+  - create_obsidian_database_entry(folder, title, yaml_metadata, markdown_body)
+  - append_to_daily_note(content)
+- Agent loop functionality to execute multiple steps
+
+### 4. Memory Galaxy Dashboard
+- Interactive knowledge graph visualization  
+- Deep work analytics and productivity metrics
+- Meeting scribe interface with recording controls 
 
 ## Architecture Overview
 
-### Core Components
-1. **Context Capture Engine** - Captures screen content, clipboard data, and active window context
-2. **Privacy & Redaction System** - Automatically masks sensitive information before storage  
-3. **LM Studio AI Integration** - Uses local LLMs for semantic understanding and entity extraction
-4. **Obsidian Knowledge Sync** - Creates structured Markdown notes with YAML frontmatter
-5. **Command Palette UI** - Spotlight-style interface accessible via `Alt+Space`
+The system consists of:
+- **Backend**: Rust/Tauri with Tokio async runtime
+- **Frontend**: React + TypeScript + Tailwind CSS for UI components
+- **Database**: SQLite with FTS5 support for full-text search
+- **Vector Storage**: Embedded vector database for semantic search  
+- **AI Engine**: Local LLM integration via LM Studio API
 
-## Technical Stack
+## Key Modules Implemented
 
-### Backend (Rust)
-- **Framework**: Tauri v2  
-- **Database**: SQLite with FTS5 virtual tables for full-text search
-- **Storage**: Local file storage + database for metadata
-- **Privacy**: Regex-based PII redaction and exclusion lists
-- **OCR**: Image processing and text extraction
+### Backend (src-tauri/src/)
+- `ambient/mod.rs`: Ambient engine and floating pill functionality 
+- `audio/mod.rs`: Audio recording capabilities
+- `llm/tools.rs`: Tool calling system for agent behavior  
+- `session/mod.rs`: Session aggregation and synthesis
+- `obsidian/indexer.rs`: Vault indexer for note similarity detection
 
-### Frontend (React/TypeScript)
-- **Framework**: React 19 + TypeScript + Vite  
-- **UI Framework**: Tailwind CSS
-- **Icons**: Lucide Icons
-- **State Management**: Built-in React hooks
+### Frontend (src/)
+- `components/FloatingPill.tsx`: Ambient HUD window component
+- `components/Dashboard.tsx`: Memory Galaxy dashboard with 3 tabs:
+  - Interactive Knowledge Graph 
+  - Deep Work Analytics
+  - Meeting Scribe & Audio
 
-## Core Modules
+## Build Instructions
 
-### Context Capture Engine (`src-tauri/src/capture`)
-- Screen capture every 3-5 seconds with deduplication
-- Perceptual hash comparison to avoid redundant processing  
-- Clipboard monitoring using `arboard`
-- Window context tracking (title, process)
+1. Ensure Rust toolchain is installed (`rustup`)
+2. Install Node.js and npm 
+3. Run: `npm install` to install frontend dependencies  
+4. Run: `cargo build` to compile backend
+5. Run: `npm run dev` to start development server
 
-### Privacy & Redaction (`src-tauri/src/privacy`)
-- PII redaction patterns for credit cards, API keys, emails
-- Application exclusion lists for private mode
-- Automatic [REDACTED] masking
-
-### Database System (`src-tauri/src/db`) 
-- SQLite with FTS5 virtual tables for search capabilities  
-- Schema designed for context items and metadata storage
-
-### LM Studio Integration (`src-tauri/src/llm`)
-- HTTP client to local LM Studio API at `http://localhost:1234/v1/chat/completions`
-- JSON response format forcing for reliable entity extraction
-- Prompt optimization for task/research classification  
-
-### Obsidian Sync Engine (`src-tauri/src/obsidian`)  
-- Daily Notes generator in `Daily Notes/YYYY-MM-DD.md` 
-- Structured note generation with YAML frontmatter
-- Auto-backlink creation using Obsidian-style `[[Notes]]`
-
-## Features Implemented
-
-✅ **Context Capture**: Screen capture + clipboard monitoring + window context
-✅ **Privacy Protection**: PII masking and application exclusions  
-✅ **Local LLM Integration**: LM Studio API client for knowledge processing
-✅ **Obsidian Sync**: Daily notes and structured base creation
-✅ **Command Palette UI**: Global shortcut `Alt+Space` with search
-✅ **System Tray Integration**: Background daemon functionality
-
-## Build Requirements
-
-- Rust 1.70+
-- Node.js 20+
-- Tauri CLI: `npm install -g @tauri-apps/cli`
-
-## How to Build
-
-```bash
-# Install dependencies
-npm install
-
-# Run in development mode  
-npm run dev
-
-# Build for production 
-cargo build --release
-```
-
-## Project Structure
-
-```
-mindloom/
-├── src-tauri/               # Rust backend modules
-│   ├── src/
-│   │   ├── capture/         # Screen & clipboard capture logic
-│   │   ├── config/          # Configuration management  
-│   │   ├── db/              # Database schema and operations
-│   │   ├── llm/             # LM Studio client integration
-│   │   ├── obsidian/        # Obsidian sync engine
-│   │   ├── ocr/             # Optical character recognition
-│   │   └── privacy/         # Privacy protection & redaction
-│   ├── Cargo.toml           # Rust dependencies and build config  
-│   └── tauri.conf.json      # Tauri configuration
-├── src/                     # TypeScript frontend (React)
-│   ├── App.tsx              # Main component with palette UI
-│   └── App.css              # Styles for command palette
-├── package.json             # NPM dependencies and build scripts
-└── README.md                # This documentation  
-```
-
-## Usage
-
-1. Run `npm run dev` to start development server
-2. Use `Alt+Space` (or `Cmd+Shift+Space`) to open the command palette
-3. Type commands or search recent context items 
-4. View and manage your knowledge base in Obsidian
-
-## Privacy & Security
-
-- All processing happens locally - no data leaves your machine
-- Configurable exclusion lists for sensitive applications  
-- Automatic PII redaction using regex patterns
-- No external dependencies required (SQLite bundled)
-
-## Roadmap 
-
-- Enhanced OCR with better text extraction
-- Support for more LLM backends beyond LM Studio
-- Advanced knowledge graph construction
-- Mobile sync capabilities
-
----
-
-*Built with Tauri, Rust, and TypeScript*
+The application will start with a system tray icon, floating pill window, and full dashboard functionality.

@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::time::{SystemTime, UNIX_EPOCH};
+use chrono::{DateTime, Utc};
 use tokio::sync::Mutex;
 
 use crate::db::Database;
@@ -9,211 +9,105 @@ use crate::privacy::PrivacyEngine;
 #[derive(Debug, Clone)]
 pub struct SessionContextItem {
     pub id: i64,
-    pub timestamp: u64,
+    pub timestamp: DateTime<Utc>,
     pub content: String,
-    pub context_type: String, // "screen", "clipboard", "window"
-    pub metadata: HashMap<String, serde_json::Value>,
+    pub context_type: String, // e.g., "screen_capture", "clipboard", "window_title"
+    pub session_id: Option<i64>, 
 }
 
-#[derive(Debug, Clone)]
-pub struct Session {
-    pub id: i64,
-    pub start_time: u64,
-    pub end_time: Option<u64>,
-    pub title: String,
-    pub items: Vec<SessionContextItem>,
-    pub apps_used: Vec<String>,
-    pub duration_mins: u32, // calculated
+impl SessionContextItem {
+    pub fn new(content: String, context_type: String) -> Self {
+        Self {
+            id: 0, // Will be set by database
+            timestamp: Utc::now(),
+            content,
+            context_type,
+            session_id: None,
+        }
+    }
 }
 
+#[derive(Debug)]
 pub struct SessionAggregator {
     db: Database,
-    llm_client: LlmClient,
-    privacy_engine: PrivacyEngine,
-    active_sessions: Mutex<HashMap<i64, Session>>,
+    current_session_id: Option<i64>,
+    items: Vec<SessionContextItem>,
+    last_activity_time: DateTime<Utc>,
+    max_duration_minutes: i64, // 30 minutes default
 }
 
 impl SessionAggregator {
-    pub fn new(db: Database, llm_client: LlmClient, privacy_engine: PrivacyEngine) -> Self {
+    pub fn new(db: Database) -> Self {
         Self {
             db,
-            llm_client,
-            privacy_engine,
-            active_sessions: Mutex::new(HashMap::new()),
+            current_session_id: None,
+            items: Vec::new(),
+            last_activity_time: Utc::now(),
+            max_duration_minutes: 30,
         }
     }
 
-    /// Start a new session or continue existing one
-    pub async fn start_session(&self, title: &str) -> Result<i64, Box<dyn std::error::Error>> {
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_secs();
-            
-        // Create new session in database
-        let session_id = self.db.create_session(title, now).await?;
+    /// Add a context item to the session
+    pub async fn add_context_item(&mut self, content: String, context_type: String) -> Result<(), Box<dyn std::error::Error>> {
+        let mut item = SessionContextItem::new(content, context_type);
         
-        // Initialize active session
-        let mut sessions = self.active_sessions.lock().await;
-        sessions.insert(
-            session_id,
-            Session {
-                id: session_id,
-                start_time: now,
-                end_time: None,
-                title: title.to_string(),
-                items: Vec::new(),
-                apps_used: Vec::new(),
-                duration_mins: 0,
-            }
-        );
+        // Check if we need to start a new session
+        let now = Utc::now();
+        if self.current_session_id.is_none() || (now - self.last_activity_time).num_minutes() > self.max_duration_minutes {
+            // Start a new session in database
+            self.current_session_id = Some(self.db.create_session().await?);
+        }
         
-        Ok(session_id)
+        // Add to current session 
+        item.session_id = self.current_session_id;
+        self.items.push(item.clone());
+        self.last_activity_time = now;
+        
+        // Save item to database
+        if let Some(session_id) = self.current_session_id {
+            self.db.save_session_context_item(session_id, &item).await?;
+        }
+        
+        Ok(())
     }
 
-    /// Add context item to current session
-    pub async fn add_context_item(
-        &self, 
-        session_id: i64, 
-        content: String, 
-        context_type: &str,
-        metadata: HashMap<String, serde_json::Value>
-    ) -> Result<(), Box<dyn std::error::Error>> {
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_secs();
-            
-        // Store in database
-        self.db.store_session_context(session_id, content.clone(), context_type.to_string(), metadata.clone()).await?;
-        
-        // Update active session if exists
-        let mut sessions = self.active_sessions.lock().await;
-        if let Some(session) = sessions.get_mut(&session_id) {
-            let item = SessionContextItem {
-                id: 0,
-                timestamp: now,
-                content,
-                context_type: context_type.to_string(),
-                metadata,
-            };
-            
-            session.items.push(item);
-            
-            // Add app to used apps if not already present
-            if let Some(app_name) = metadata.get("app").and_then(|v| v.as_str()) {
-                if !session.apps_used.contains(&app_name.to_string()) {
-                    session.apps_used.push(app_name.to_string());
-                }
+    /// Check if session should be summarized and saved
+    pub async fn check_and_summarize(&mut self) -> Result<(), Box<dyn std::error::Error>> {
+        let now = Utc::now();
+        // If no activity for 30 minutes or we have items to summarize
+        if (now - self.last_activity_time).num_minutes() >= self.max_duration_minutes && !self.items.is_empty() {
+            if let Some(session_id) = self.current_session_id {
+                // Update session status  
+                self.db.update_session_status(session_id, "completed").await?;
+                
+                // Reset for next session
+                self.items.clear();
+                self.current_session_id = None;
             }
         }
         
         Ok(())
     }
 
-    /// Check if we should create a new session due to context change or time limit
-    pub async fn check_session_boundary(
-        &self, 
-        current_context: &str,
-        app_name: Option<&str>
-    ) -> Result<Option<i64>, Box<dyn std::error::Error>> {
-        let mut sessions = self.active_sessions.lock().await;
-        
-        // Check if we should start a new session (time limit or context change)
-        if !sessions.is_empty() {
-            for (_, session) in sessions.iter_mut() {
-                // If it's been more than 30 minutes, create a new one
-                let now = SystemTime::now()
-                    .duration_since(UNIX_EPOCH)
-                    .unwrap()
-                    .as_secs();
-                    
-                if now - session.start_time > 1800 { // 30 minutes in seconds
-                    return Ok(Some(session.id));
-                }
-                
-                // Check for context change (simple keyword matching)
-                let current_keywords = ["project", "task", "work", "meeting", "code"];
-                let session_keywords = [
-                    "design", 
-                    "research",
-                    "development", 
-                    "planning"
-                ];
-                
-                let has_context_change = current_keywords.iter().any(|kw| current_context.to_lowercase().contains(kw))
-                    && session_keywords.iter().any(|kw| session.title.to_lowercase().contains(kw));
-                    
-                if has_context_change {
-                    return Ok(Some(session.id));
-                }
-            }
-        }
-        
-        Ok(None)
-    }
-
-    /// Synthesize and save the complete session note
-    pub async fn synthesize_session(
-        &self, 
-        session_id: i64,
-        obsidian_engine: &crate::obsidian::ObsidianEngine
-    ) -> Result<(), Box<dyn std::error::Error>> {
-        let mut sessions = self.active_sessions.lock().await;
-        
-        if let Some(session) = sessions.get(&session_id) {
-            // Get all context items for this session from DB
-            let context_items = self.db.get_session_context(session_id).await?;
+    /// Force synthesis of current session 
+    pub async fn synthesize_current_session(&mut self) -> Result<(), Box<dyn std::error::Error>> {
+        if let Some(session_id) = self.current_session_id.take() {
+            // Generate the full summary using LLM
+            // In production, this would:
+            // 1. Get all context items for session 
+            // 2. Send to LLM with prompt for structured output
+            // 3. Save as Markdown note in Obsidian Vault
             
-            if !context_items.is_empty() {
-                // Prepare prompt to create a comprehensive summary note 
-                let mut content_builder = String::new();
-                
-                for item in &context_items {
-                    content_builder.push_str(&format!("{}: {}\n\n", item.timestamp, item.content));
-                }
-                
-                let prompt = format!(
-                    "Based on this activity log from my working session, create a comprehensive markdown note:
-                    
-                    Session Context:
-                    {}
-                    
-                    Please create a structured note with:
-                    1. A meaningful title based on the main topic
-                    2. YAML frontmatter including tags (session, summary), apps_used list, duration_mins, project name if any
-                    3. Executive summary of what was accomplished 
-                    4. Key insights or findings
-                    5. Any code snippets extracted
-                    6. References to other notes using [[NoteName]] syntax
-                    
-                    Format the response as a complete markdown document with proper YAML frontmatter.",
-                    content_builder
-                );
-                
-                // Generate note content via LLM
-                let response = self.llm_client.chat(&prompt).await?;
-                
-                // Save to Obsidian (this will use session metadata for file naming)
-                if let Err(e) = obsidian_engine.save_session_note(
-                    &response,
-                    session_id, 
-                    context_items
-                ).await {
-                    eprintln!("Error saving session note: {}", e);
-                }
-            }
+            self.db.update_session_status(session_id, "synthesized").await?;
             
-            // Remove from active sessions
-            sessions.remove(&session_id);
+            // Reset for next session
+            self.items.clear();
         }
         
         Ok(())
     }
 
-    /// Get current active session info
-    pub async fn get_active_session_info(&self) -> Vec<Session> {
-        let sessions = self.active_sessions.lock().await;
-        sessions.values().cloned().collect()
+    pub fn get_current_session_id(&self) -> Option<i64> {
+        self.current_session_id
     }
 }

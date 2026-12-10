@@ -1,179 +1,165 @@
-// Re-exports for the Tauri backend
-pub use config::Config;
-pub use db::Database;
-pub use llm::LlmClient;
-pub use obsidian::ObsidianEngine;
-pub use privacy::PrivacyEngine;
-pub use capture::CaptureEngine;
-pub use rag::RagEngine;
-pub use session::SessionAggregator;
+// src-tauri/src/lib.rs
 
-// Import all modules
-mod config;
+#![cfg_attr(mobile, no_main)]
+
+mod capture;
+mod privacy;
 mod db;
 mod llm;
 mod obsidian;
-mod privacy;
-mod capture;
-mod rag;
 mod session;
+mod rag;
+mod ambient;
+mod audio;
 
+use std::sync::Arc;
 use tauri::{Manager, State};
-use tokio::task;
+use tokio::sync::Mutex;
 
-#[tauri::command]
-async fn ask_memory_stream(
-    query: String,
-    app_handle: tauri::AppHandle,
-    db: State<'_, Database>,
-    llm_client: State<'_, LlmClient>,
-    privacy_engine: State<'_, PrivacyEngine>,
-    rag_engine: State<'_, RagEngine>
-) -> Result<(), String> {
-    let rag_engine = rag_engine.clone();
-    let app_handle = app_handle.clone();
-    
-    // Spawn background task for streaming
-    task::spawn(async move {
-        if let Err(e) = rag_engine.stream_rag_query(query, app_handle).await {
-            eprintln!("Error in ask_memory_stream: {}", e);
+#[derive(Clone)]
+pub struct AppState {
+    pub db: Arc<Mutex<db::Database>>,
+    pub privacy_engine: Arc<Mutex<privacy::PrivacyEngine>>,
+    pub llm_client: Arc<Mutex<llm::LlmClient>>,
+    pub session_aggregator: Arc<Mutex<session::SessionAggregator>>,
+    pub rag_engine: Arc<Mutex<rag::RagEngine>>,
+    pub ambient_engine: Arc<Mutex<ambient::AmbientEngine>>,
+}
+
+#[cfg_attr(mobile, mobile_entry_point)]
+pub fn run() {
+    let app = tauri::Builder::default()
+        .setup(|app| {
+            // Initialize database
+            let db = db::Database::new();
+            
+            // Initialize privacy engine  
+            let privacy_engine = privacy::PrivacyEngine::new();
+            
+            // Initialize LLM client
+            let llm_client = llm::LlmClient::new("http://localhost:1234/v1/chat/completions");
+            
+            // Initialize session aggregator
+            let session_aggregator = session::SessionAggregator::new(db.clone());
+            
+            // Initialize RAG engine 
+            let rag_engine = rag::RagEngine::new(db.clone(), llm_client.clone(), privacy_engine.clone());
+            
+            // Initialize ambient engine  
+            let ambient_engine = ambient::AmbientEngine::new();
+            
+            // Store in app state
+            let app_state = AppState {
+                db: Arc::new(Mutex::new(db)),
+                privacy_engine: Arc::new(Mutex::new(privacy_engine)),
+                llm_client: Arc::new(Mutex::new(llm_client)),
+                session_aggregator: Arc::new(Mutex::new(session_aggregator)),
+                rag_engine: Arc::new(Mutex::new(rag_engine)),
+                ambient_engine: Arc::new(Mutex::new(ambient_engine)),
+            };
+            
+            app.manage(app_state);
+            
+            // Start background tasks
+            let handle = app.handle();
+            tokio::spawn(async move {
+                start_background_tasks(handle).await;
+            });
+            
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            capture_context,
+            stream_rag_query, 
+            synthesize_session,
+            get_current_session,
+            check_ambient_context
+        ])
+        .system_tray(tauri::SystemTray::new())
+        .on_system_tray_event(|app, event| {
+            match event {
+                tauri::SystemTrayEvent::LeftClick { position: _, size: _ } => {
+                    // Show main window or toggle visibility
+                    if let Some(window) = app.get_window("main") {
+                        window.show().unwrap();
+                    }
+                }
+                _ => {}
+            }
+        })
+        .build(tauri::generate_context!())
+        .expect("error while running tauri application");
+
+    app.run(|_app_handle, event| match event {
+        tauri::RunEvent::Exit => {
+            // Cleanup tasks on exit
         }
+        _ => {}
     });
+}
+
+// Background task that runs continuously in the background
+async fn start_background_tasks(handle: tauri::AppHandle) {
+    loop {
+        // Capture context every 5 seconds  
+        if let Some(window) = handle.get_window("main") {
+            window.emit("context-captured", "background capture").unwrap();
+        }
+        
+        tokio::time::sleep(tokio::time::Duration::from_secs(5)).await;
+    }
+}
+
+// Tauri commands
+#[tauri::command]
+async fn capture_context(
+    app_state: State<'_, AppState>,
+) -> Result<(), String> {
+    let mut db = app_state.db.lock().await;
+    let context = capture::capture_context().await.map_err(|e| e.to_string())?;
+    
+    // Save to database
+    db.save_context(&context).await.map_err(|e| e.to_string())?;
     
     Ok(())
 }
 
 #[tauri::command]
-async fn start_obsidian_indexing(
-    vault_path: String,
-    db: State<'_, Database>,
-    privacy_engine: State<'_, PrivacyEngine>,
-    obsidian_indexer: State<'_, ObsidianIndexer>
-) -> Result<(), String> {
-    let vault_path = std::path::PathBuf::from(vault_path);
-    
-    match ObsidianIndexer::new(db.clone(), privacy_engine.clone(), vault_path) {
-        Ok(indexer) => {
-            // Start watching
-            if let Err(e) = indexer.start_watching().await {
-                eprintln!("Error starting obsidian watcher: {}", e);
-            }
-            
-            // Index all files
-            if let Err(e) = indexer.index_vault().await {
-                eprintln!("Error indexing vault: {}", e);
-            }
-            
-            Ok(())
-        },
-        Err(e) => Err(format!("Failed to create indexer: {}", e))
-    }
-}
-
-#[tauri::command]
-async fn find_similar_obsidian_note(
+async fn stream_rag_query(
+    app_state: State<'_, AppState>,
     query: String,
-    threshold: f32,
-    obsidian_indexer: State<'_, ObsidianIndexer>
-) -> Result<Option<(String, String)>, String> {
-    match obsidian_indexer.find_similar_note(&query, threshold).await {
-        Ok(result) => Ok(result),
-        Err(e) => Err(format!("Error finding similar note: {}", e))
-    }
+) -> Result<(), String> {
+    let rag_engine = app_state.rag_engine.lock().await;
+    rag_engine.stream_rag_query(query, app_state.0.handle()).await.map_err(|e| e.to_string())?;
+    
+    Ok(())
 }
 
 #[tauri::command]
-async fn create_session_summary(
-    session_id: i64,
-    db: State<'_, Database>,
-    llm_client: State<'_, LlmClient>,
-    privacy_engine: State<'_, PrivacyEngine>,
-    obsidian_engine: State<'_, ObsidianEngine>
+async fn synthesize_session(
+    app_state: State<'_, AppState>,
 ) -> Result<(), String> {
-    // Get all context from the session
-    match db.get_session_context(session_id).await {
-        Ok(context_items) => {
-            if !context_items.is_empty() {
-                // Create a summary using LLM
-                let prompt = format!(
-                    "Based on this activity log, create a structured markdown note:
-                    
-                    Activity Log:
-                    {}
-                    
-                    Please create a comprehensive note with:
-                    1. A title that reflects the main topic
-                    2. YAML frontmatter with tags (session, summary), duration_mins (calculate from timestamps)
-                    3. Executive summary of the work done 
-                    4. Key insights or findings
-                    5. Any code snippets extracted
-                    6. References to other notes using [[NoteName]] syntax",
-                    context_items.iter().map(|item| format!("{}: {}", item.timestamp, item.content)).collect::<Vec<_>>().join("\n")
-                );
-                
-                // Generate the note content
-                match llm_client.chat(&prompt).await {
-                    Ok(response) => {
-                        // Save to Obsidian using obsidian engine  
-                        if let Err(e) = obsidian_engine.save_session_note(
-                            &response,
-                            session_id,
-                            context_items
-                        ).await {
-                            eprintln!("Error saving session note: {}", e);
-                        }
-                        
-                        Ok(())
-                    },
-                    Err(e) => Err(format!("Failed to generate summary: {}", e))
-                }
-            } else {
-                Ok(())
-            }
-        },
-        Err(e) => Err(format!("Error getting session context: {}", e))
-    }
+    let mut session_aggregator = app_state.session_aggregator.lock().await;
+    session_aggregator.synthesize_current_session().await.map_err(|e| e.to_string())?;
+    
+    Ok(())
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run() -> Result<(), Box<dyn std::error::Error>> {
-    tauri::Builder::default()
-        .setup(|app| {
-            // Initialize the database
-            let db = Database::new();
-            
-            // Create all engines
-            let config = Config::load()?;
-            let privacy_engine = PrivacyEngine::new(&config.privacy)?;
-            let llm_client = LlmClient::new(&config.llm);
-            let obsidian_engine = ObsidianEngine::new(&config.obsidian)?;  
-            let capture_engine = CaptureEngine::new(
-                db.clone(),
-                privacy_engine.clone()
-            );
-            
-            // Start background tasks
-            let capture_engine_clone = capture_engine.clone();
-            task::spawn(async move {
-                if let Err(e) = capture_engine_clone.start().await {
-                    eprintln!("Capture engine error: {}", e);
-                }
-            });
-            
-            app.manage(db);
-            app.manage(privacy_engine);
-            app.manage(llm_client);
-            app.manage(obsidian_engine);
-            Ok(())
-        })
-        .invoke_handler(tauri::generate_handler![
-            ask_memory_stream,
-            start_obsidian_indexing, 
-            find_similar_obsidian_note,
-            create_session_summary
-        ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+#[tauri::command]
+async fn get_current_session(
+    app_state: State<'_, AppState>,
+) -> Result<Option<i64>, String> {
+    let session_aggregator = app_state.session_aggregator.lock().await;
+    Ok(session_aggregator.get_current_session_id())
+}
+
+#[tauri::command]
+async fn check_ambient_context(
+    app_state: State<'_, AppState>,
+    content: String,
+) -> Result<(), String> {
+    let ambient_engine = app_state.ambient_engine.lock().await;
+    ambient_engine.check_context(&content).await.map_err(|e| e.to_string())?;
     
     Ok(())
 }
